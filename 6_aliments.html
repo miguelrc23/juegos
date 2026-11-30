@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Petit Bistro - Jeux de Français</title>
+    
+    <!-- Librerías necesarias (React, ReactDOM, Babel, Tailwind) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Estilos personalizados para las animaciones -->
+    <style>
+        @keyframes bounce-in {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-bounce-in { animation: bounce-in 0.5s ease-out; }
+        
+        @keyframes pop-in {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in { animation: pop-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fade-in 0.5s ease-out; }
+        
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F0F4F8]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONOS (Recreados como componentes SVG para evitar dependencias externas complejas) ---
+        const ChefHat = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+        );
+        const Star = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        );
+        const Home = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        );
+        const CheckCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+        const XCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        );
+        const Clock = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const Heart = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        );
+        const ArrowRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        );
+        const Trophy = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        );
+        const Utensils = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        );
+        const Zap = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        );
+
+        // --- DATOS: VOCABULARIO ---
+        const vocabData = [
+          { id: 1, fr: "la pêche", emoji: "🍑", category: "fruit" },
+          { id: 2, fr: "la banane", emoji: "🍌", category: "fruit" },
+          { id: 3, fr: "l'ananas", emoji: "🍍", category: "fruit" },
+          { id: 4, fr: "l'orange", emoji: "🍊", category: "fruit" },
+          { id: 5, fr: "la fraise", emoji: "🍓", category: "fruit" },
+          { id: 6, fr: "le biscuit", emoji: "🍪", category: "sweets" },
+          { id: 7, fr: "le yaourt", emoji: "🥣", category: "dairy" },
+          { id: 8, fr: "la poire", emoji: "🍐", category: "fruit" },
+          { id: 9, fr: "les céréales", emoji: "🥣", category: "breakfast" },
+          { id: 10, fr: "la pomme", emoji: "🍎", category: "fruit" },
+          { id: 11, fr: "la confiture", emoji: "🍯", category: "sweets" },
+          { id: 12, fr: "le lait", emoji: "🥛", category: "dairy" },
+          { id: 13, fr: "la tartine", emoji: "🍞", category: "breakfast" },
+          { id: 14, fr: "le beurre", emoji: "🧈", category: "dairy" },
+          { id: 15, fr: "le pain", emoji: "🥖", category: "bakery" },
+          { id: 16, fr: "la viande", emoji: "🥩", category: "protein" },
+          { id: 17, fr: "le poulet", emoji: "🍗", category: "protein" },
+          { id: 18, fr: "le poisson", emoji: "🐟", category: "protein" },
+          { id: 19, fr: "les frites", emoji: "🍟", category: "sides" },
+          { id: 20, fr: "les légumes", emoji: "🥦", category: "sides" },
+          { id: 21, fr: "le riz", emoji: "🍚", category: "sides" },
+          { id: 22, fr: "les pâtes", emoji: "🍝", category: "sides" },
+          { id: 23, fr: "la salade", emoji: "🥗", category: "sides" },
+        ];
+
+        // --- DATOS: VERBOS ---
+        const verbData = [
+          {
+            infinitive: "manger",
+            conjugation: {
+              je: "mange", tu: "manges", il: "mange", elle: "mange", on: "mange",
+              nous: "mangeons", vous: "mangez", ils: "mangent", elles: "mangent"
+            }
+          },
+          {
+            infinitive: "boire",
+            conjugation: {
+              je: "bois", tu: "bois", il: "boit", elle: "boit", on: "boit",
+              nous: "buvons", vous: "buvez", ils: "boivent", elles: "boivent"
+            }
+          },
+          {
+            infinitive: "aimer",
+            conjugation: {
+              je: "aime", tu: "aimes", il: "aime", elle: "aime", on: "aime",
+              nous: "aimons", vous: "aimez", ils: "aiment", elles: "aiment"
+            }
+          },
+          {
+            infinitive: "détester",
+            conjugation: {
+              je: "déteste", tu: "détestes", il: "déteste", elle: "déteste", on: "déteste",
+              nous: "détestons", vous: "détestez", ils: "détestent", elles: "détestent"
+            }
+          }
+        ];
+
+        const subjects = ["je", "tu", "il", "nous", "vous", "ils"];
+
+        // --- CONSTANTES ---
+        const GOAL_QUESTIONS = 20;
+        const TIMER_SECONDS = 10;
+
+        function App() {
+          const [currentScreen, setCurrentScreen] = useState('menu'); 
+          const [difficulty, setDifficulty] = useState('easy'); 
+
+          const renderScreen = () => {
+            switch(currentScreen) {
+              case 'menu':
+                return <MainMenu onSelect={(screen, level) => {
+                  setCurrentScreen(screen);
+                  setDifficulty(level);
+                }} />;
+              case 'vocab':
+                return <VocabGame difficulty={difficulty} onBack={() => setCurrentScreen('menu')} />;
+              case 'grammar':
+                return <GrammarGame difficulty={difficulty} onBack={() => setCurrentScreen('menu')} />;
+              default:
+                return <MainMenu />;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-[#F0F4F8] font-sans text-slate-800 selection:bg-blue-200 selection:text-blue-900 flex flex-col">
+              <div className="max-w-5xl mx-auto p-4 md:p-6 min-h-screen flex flex-col w-full">
+                {/* Header */}
+                <header className="flex items-center justify-between mb-8 bg-white/80 backdrop-blur-md p-4 rounded-3xl shadow-sm border border-white/50 sticky top-4 z-10">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/30">
+                      <span className="font-black text-xl tracking-tighter">FR</span>
+                    </div>
+                    <div>
+                      <h1 className="text-lg md:text-xl font-black text-slate-800 tracking-tight">Le Petit Bistro</h1>
+                      <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">Français 6ème</p>
+                    </div>
+                  </div>
+                  {currentScreen !== 'menu' && (
+                    <button 
+                      onClick={() => setCurrentScreen('menu')}
+                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-all font-bold text-sm"
+                    >
+                      <Home size={18} />
+                      <span className="hidden md:inline">Quitter</span>
+                    </button>
+                  )}
+                </header>
+                
+                <main className="flex-grow flex flex-col w-full">
+                  {renderScreen()}
+                </main>
+
+                <footer className="mt-8 text-center text-slate-400 text-sm font-medium py-4">
+                  <p>Bon courage ! • Apprenez en jouant</p>
+                </footer>
+              </div>
+            </div>
+          );
+        }
+
+        // --- COMPONENTE: MAIN MENU ---
+        function MainMenu({ onSelect }) {
+          return (
+            <div className="flex-grow flex flex-col justify-center animate-fade-in w-full">
+              <div className="text-center space-y-3 mb-12">
+                <h2 className="text-4xl md:text-5xl font-black text-slate-800 tracking-tight">
+                  Bienvenue ! <span className="inline-block animate-bounce">👋</span>
+                </h2>
+                <p className="text-slate-500 text-lg font-medium max-w-lg mx-auto">
+                  Choisis ton entraînement du jour. Complète la mission de <span className="text-blue-600 font-bold">20 questions</span> pour gagner.
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full">
+                {/* Game 1 Card */}
+                <div className="group bg-white rounded-[2rem] p-2 shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:shadow-orange-200/50 transition-all duration-300 border border-slate-100">
+                  <div className="bg-gradient-to-br from-orange-400 to-red-500 rounded-[1.5rem] p-8 text-white mb-6 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 opacity-10 transform translate-x-10 -translate-y-10">
+                      <Utensils size={150} />
+                    </div>
+                    <div className="relative z-10 flex flex-col items-center">
+                       <span className="text-6xl mb-4 drop-shadow-md">🍎</span>
+                       <h3 className="text-2xl font-black mb-1">Le Chef des Mots</h3>
+                       <p className="opacity-90 font-medium text-center text-sm">Vocabulaire de la nourriture</p>
+                    </div>
+                  </div>
+                  
+                  <div className="px-4 pb-4 space-y-3">
+                    <MenuButton 
+                      onClick={() => onSelect('vocab', 'easy')} 
+                      color="green" 
+                      icon={<Star size={18} />}
+                      label="Facile" 
+                      sub="QCM • Sans chrono"
+                    />
+                    <MenuButton 
+                      onClick={() => onSelect('vocab', 'medium')} 
+                      color="yellow" 
+                      icon={<Clock size={18} />}
+                      label="Intermédiaire" 
+                      sub="Chrono • QCM"
+                    />
+                    <MenuButton 
+                      onClick={() => onSelect('vocab', 'hard')} 
+                      color="red" 
+                      icon={<Zap size={18} />}
+                      label="Difficile" 
+                      sub="Écrire • Sans aide"
+                    />
+                  </div>
+                </div>
+
+                {/* Game 2 Card */}
+                <div className="group bg-white rounded-[2rem] p-2 shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:shadow-blue-200/50 transition-all duration-300 border border-slate-100">
+                  <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-[1.5rem] p-8 text-white mb-6 relative overflow-hidden">
+                     <div className="absolute top-0 right-0 opacity-10 transform translate-x-10 -translate-y-10">
+                      <ChefHat size={150} />
+                    </div>
+                    <div className="relative z-10 flex flex-col items-center">
+                       <ChefHat size={60} className="mb-4 drop-shadow-md" />
+                       <h3 className="text-2xl font-black mb-1">Conjugaison Café</h3>
+                       <p className="opacity-90 font-medium text-center text-sm">Grammaire et Verbes</p>
+                    </div>
+                  </div>
+                  
+                  <div className="px-4 pb-4 space-y-3">
+                     <MenuButton 
+                      onClick={() => onSelect('grammar', 'easy')} 
+                      color="green" 
+                      icon={<Star size={18} />}
+                      label="Facile" 
+                      sub="Compléter • Sans chrono"
+                    />
+                    <MenuButton 
+                      onClick={() => onSelect('grammar', 'medium')} 
+                      color="yellow" 
+                      icon={<Clock size={18} />}
+                      label="Intermédiaire" 
+                      sub="Chrono • Compléter"
+                    />
+                    <MenuButton 
+                      onClick={() => onSelect('grammar', 'hard')} 
+                      color="red" 
+                      icon={<Zap size={18} />}
+                      label="Difficile" 
+                      sub="Écrire • Conjugaison"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function MenuButton({ onClick, color, icon, label, sub }) {
+          const colors = {
+            green: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200",
+            yellow: "bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200",
+            red: "bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200"
+          };
+
+          return (
+            <button 
+              onClick={onClick}
+              className={`w-full py-3 px-4 rounded-xl font-bold flex items-center justify-between border-2 transition-all duration-200 transform hover:scale-[1.02] ${colors[color]}`}
+            >
+              <div className="flex flex-col items-start">
+                <span className="text-sm font-black uppercase tracking-wider flex items-center gap-2">{icon} {label}</span>
+                <span className="text-xs opacity-70 font-medium">{sub}</span>
+              </div>
+              <ArrowRight size={20} className="opacity-50" />
+            </button>
+          );
+        }
+
+        // --- HOOK LÓGICA DE JUEGO ---
+        function useGameLogic(difficulty, onGameOver) {
+          const [score, setScore] = useState(0);
+          const [lives, setLives] = useState(3);
+          const [questionsAnswered, setQuestionsAnswered] = useState(0);
+          const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+          const [timerActive, setTimerActive] = useState(false);
+          const [gameState, setGameState] = useState('playing'); // playing, won, lost
+          const timerRef = useRef(null);
+
+          useEffect(() => {
+            if (difficulty === 'medium' && timerActive && timeLeft > 0) {
+              timerRef.current = setTimeout(() => setTimeLeft(prev => prev - 1), 1000);
+            } else if (difficulty === 'medium' && timeLeft === 0 && timerActive) {
+              handleTimeOut();
+            }
+            return () => clearTimeout(timerRef.current);
+          }, [timeLeft, timerActive, difficulty]);
+
+          const handleTimeOut = () => {
+            setTimerActive(false);
+            loseLife();
+            return 'timeout';
+          };
+
+          const startTimer = () => {
+            if (difficulty === 'medium') {
+              setTimeLeft(TIMER_SECONDS);
+              setTimerActive(true);
+            }
+          };
+
+          const stopTimer = () => {
+            setTimerActive(false);
+            clearTimeout(timerRef.current);
+          };
+
+          const loseLife = () => {
+            const newLives = lives - 1;
+            setLives(newLives);
+            if (newLives <= 0) {
+              setGameState('lost');
+            }
+            return newLives;
+          };
+
+          const addScore = () => {
+            setScore(s => s + 10);
+            const newCount = questionsAnswered + 1;
+            setQuestionsAnswered(newCount);
+            if (newCount >= GOAL_QUESTIONS) {
+              setGameState('won');
+            }
+          };
+
+          return { 
+            score, lives, questionsAnswered, timeLeft, gameState, 
+            startTimer, stopTimer, loseLife, addScore, handleTimeOut, setTimerActive 
+          };
+        }
+
+        // --- COMPONENTE: VOCAB GAME ---
+        function VocabGame({ difficulty, onBack }) {
+          const [currentItem, setCurrentItem] = useState(null);
+          const [options, setOptions] = useState([]);
+          const [feedback, setFeedback] = useState(null); 
+          const [userInput, setUserInput] = useState('');
+          
+          const deckRef = useRef([]);
+
+          const { 
+            score, lives, questionsAnswered, timeLeft, gameState, 
+            startTimer, stopTimer, loseLife, addScore, handleTimeOut 
+          } = useGameLogic(difficulty);
+
+          useEffect(() => {
+            if (gameState === 'playing') {
+              nextQuestion();
+            }
+          }, [gameState]);
+
+          useEffect(() => {
+            if (difficulty === 'medium' && timeLeft === 0 && feedback === null) {
+              setFeedback('timeout');
+            }
+          }, [timeLeft]);
+
+          const nextQuestion = () => {
+            if (deckRef.current.length === 0) {
+               deckRef.current = [...vocabData].sort(() => 0.5 - Math.random());
+            }
+
+            const randomItem = deckRef.current.pop();
+
+            setCurrentItem(randomItem);
+            setUserInput('');
+            setFeedback(null);
+            startTimer();
+
+            if (difficulty === 'easy' || difficulty === 'medium') {
+              const distractors = vocabData
+                .filter(item => item.id !== randomItem.id)
+                .sort(() => 0.5 - Math.random())
+                .slice(0, 3);
+              setOptions([...distractors, randomItem].sort(() => 0.5 - Math.random()));
+            }
+          };
+
+          const handleSubmit = (answer) => {
+            stopTimer();
+            
+            let isCorrect = false;
+            if (difficulty === 'hard') {
+              const cleanInput = userInput.trim().toLowerCase().replace(/\s+/g, ' ');
+              const cleanTarget = currentItem.fr.toLowerCase().replace(/\s+/g, ' ');
+              isCorrect = cleanInput === cleanTarget;
+            } else {
+              isCorrect = answer.id === currentItem.id;
+            }
+
+            if (isCorrect) {
+              setFeedback('correct');
+              addScore();
+              if (questionsAnswered + 1 < GOAL_QUESTIONS) {
+                 setTimeout(nextQuestion, 1500);
+              }
+            } else {
+              setFeedback('incorrect');
+              loseLife();
+            }
+          };
+
+          if (gameState !== 'playing') {
+            return <GameOverScreen state={gameState} score={score} onBack={onBack} />;
+          }
+
+          if (!currentItem) return null;
+
+          return (
+            <div className="w-full max-w-2xl mx-auto flex-grow flex flex-col">
+              <GameHUD 
+                title="Le Chef des Mots"
+                lives={lives} 
+                score={score} 
+                progress={questionsAnswered} 
+                total={GOAL_QUESTIONS}
+                timeLeft={timeLeft}
+                difficulty={difficulty}
+                color="orange"
+              />
+
+              <div className="bg-white rounded-3xl shadow-xl overflow-hidden flex-grow flex flex-col border border-slate-100">
+                <div className="bg-orange-50/50 p-8 flex justify-center items-center flex-grow relative min-h-[200px]">
+                   <span className="text-9xl filter drop-shadow-xl transform hover:scale-110 transition-transform cursor-default animate-pop-in">
+                     {currentItem.emoji}
+                   </span>
+                   {currentItem.icon && <span className="absolute bottom-2 text-xs text-slate-400 font-medium bg-white/50 px-2 py-1 rounded-lg">Aide visuelle : {currentItem.icon}</span>}
+                </div>
+
+                <div className="p-6 md:p-8 bg-white relative z-10">
+                  <h3 className="text-center text-slate-500 mb-6 font-bold text-lg">
+                    {difficulty === 'hard' ? 'Écris le mot avec son article (le/la/l\'/les)' : 'Qu\'est-ce que c\'est ?'}
+                  </h3>
+
+                  {(difficulty === 'easy' || difficulty === 'medium') && (
+                    <div className="grid grid-cols-2 gap-4">
+                      {options.map((option) => (
+                        <button
+                          key={option.id}
+                          disabled={feedback !== null}
+                          onClick={() => handleSubmit(option)}
+                          className={`
+                            p-4 rounded-2xl text-lg font-bold transition-all transform hover:scale-[1.02] shadow-sm border-b-4 active:border-b-0 active:translate-y-1
+                            ${feedback === null ? 'bg-slate-50 border-slate-200 hover:bg-orange-50 hover:border-orange-200 text-slate-700' : ''}
+                            ${(feedback === 'correct' || feedback === 'incorrect' || feedback === 'timeout') && option.id === currentItem.id ? 'bg-emerald-500 border-emerald-600 text-white ring-4 ring-emerald-200' : ''}
+                            ${feedback === 'incorrect' && option.id !== currentItem.id ? 'opacity-40 grayscale' : ''}
+                          `}
+                        >
+                          {option.fr}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {difficulty === 'hard' && (
+                    <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-4">
+                      <input 
+                        type="text" 
+                        value={userInput}
+                        onChange={(e) => setUserInput(e.target.value)}
+                        disabled={feedback !== null}
+                        placeholder="ex. la pomme"
+                        className={`w-full p-4 text-center text-2xl font-bold rounded-2xl border-2 outline-none transition-all shadow-inner
+                          ${feedback === null ? 'border-slate-200 focus:border-orange-500 focus:bg-orange-50' : ''}
+                          ${feedback === 'correct' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : ''}
+                          ${feedback === 'incorrect' ? 'border-rose-500 bg-rose-50 text-rose-700' : ''}
+                        `}
+                        autoFocus
+                      />
+                      {feedback === null && (
+                        <button type="submit" className="w-full bg-orange-500 text-white font-bold py-4 rounded-2xl hover:bg-orange-600 transition-colors shadow-lg shadow-orange-200 transform active:scale-95">
+                          Vérifier
+                        </button>
+                      )}
+                    </form>
+                  )}
+
+                  <FeedbackMessage feedback={feedback} correctItem={currentItem.fr} onNext={nextQuestion} />
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // --- COMPONENTE: GRAMMAR GAME ---
+        function GrammarGame({ difficulty, onBack }) {
+          const [currentChallenge, setCurrentChallenge] = useState(null);
+          const [options, setOptions] = useState([]);
+          const [userInput, setUserInput] = useState('');
+          const [feedback, setFeedback] = useState(null);
+
+          const { 
+            score, lives, questionsAnswered, timeLeft, gameState, 
+            startTimer, stopTimer, loseLife, addScore, handleTimeOut 
+          } = useGameLogic(difficulty);
+
+          useEffect(() => {
+            if (gameState === 'playing') {
+              nextRound();
+            }
+          }, [gameState]);
+
+          useEffect(() => {
+            if (difficulty === 'medium' && timeLeft === 0 && feedback === null) {
+              setFeedback('timeout');
+            }
+          }, [timeLeft]);
+
+          const nextRound = () => {
+            const verb = verbData[Math.floor(Math.random() * verbData.length)];
+            const subject = subjects[Math.floor(Math.random() * subjects.length)];
+            const food = vocabData[Math.floor(Math.random() * vocabData.length)];
+            
+            let correctConjugation = verb.conjugation[subject];
+            let displaySubject = subject;
+            if (subject === 'je' && ['a', 'e', 'i', 'o', 'u', 'h'].includes(correctConjugation[0])) {
+              displaySubject = "j'";
+            } else {
+              displaySubject = subject.charAt(0).toUpperCase() + subject.slice(1);
+            }
+
+            setCurrentChallenge({
+              verb,
+              subjectKey: subject,
+              displaySubject,
+              food,
+              correct: correctConjugation
+            });
+
+            setUserInput('');
+            setFeedback(null);
+            startTimer();
+
+            if (difficulty === 'easy' || difficulty === 'medium') {
+              const allConj = Object.values(verb.conjugation);
+              const wrong = allConj.filter(c => c !== correctConjugation).sort(() => 0.5 - Math.random()).slice(0, 3);
+              setOptions([...wrong, correctConjugation].sort(() => 0.5 - Math.random()));
+            }
+          };
+
+          const handleSubmit = (answer) => {
+            stopTimer();
+            let isCorrect = false;
+            
+            if (difficulty === 'hard') {
+               isCorrect = userInput.trim().toLowerCase() === currentChallenge.correct.toLowerCase();
+            } else {
+               isCorrect = answer === currentChallenge.correct;
+            }
+
+            if (isCorrect) {
+              setFeedback('correct');
+              addScore();
+              if (questionsAnswered + 1 < GOAL_QUESTIONS) {
+                 setTimeout(nextRound, 1500);
+              }
+            } else {
+              setFeedback('incorrect');
+              loseLife();
+            }
+          };
+
+          if (gameState !== 'playing') {
+            return <GameOverScreen state={gameState} score={score} onBack={onBack} />;
+          }
+          
+          if (!currentChallenge) return null;
+
+          return (
+            <div className="w-full max-w-2xl mx-auto flex-grow flex flex-col">
+               <GameHUD 
+                title="Conjugaison Café"
+                lives={lives} 
+                score={score} 
+                progress={questionsAnswered} 
+                total={GOAL_QUESTIONS}
+                timeLeft={timeLeft}
+                difficulty={difficulty}
+                color="blue"
+              />
+
+              <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 flex-grow flex flex-col">
+                <div className="bg-blue-50/50 p-6 text-center border-b border-blue-100">
+                  <p className="text-xs uppercase tracking-widest font-bold text-blue-400 mb-1">Verbe</p>
+                  <h2 className="text-3xl font-black text-blue-700 capitalize tracking-tight">{currentChallenge.verb.infinitive}</h2>
+                </div>
+
+                <div className="p-8 flex flex-col items-center flex-grow justify-center">
+                  
+                  <div className="flex flex-wrap items-center justify-center gap-3 text-xl md:text-3xl mb-10 font-bold">
+                     <span className="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
+                       {currentChallenge.displaySubject}
+                     </span>
+                     
+                     <div className="relative">
+                       {(difficulty === 'easy' || difficulty === 'medium') ? (
+                         <span className={`px-2 min-w-[120px] inline-block text-center border-b-4 border-dashed
+                           ${feedback === 'correct' ? 'text-emerald-600 border-emerald-300' : 'text-blue-600 border-blue-200'}
+                         `}>
+                           {feedback === 'correct' ? currentChallenge.correct : '?'}
+                         </span>
+                       ) : (
+                          <span className={`
+                            ${feedback === 'correct' ? 'text-emerald-600' : 'text-blue-600'}
+                          `}>
+                            {feedback === 'correct' ? currentChallenge.correct : '...'}
+                          </span>
+                       )}
+                     </div>
+
+                     <span className="text-slate-400 font-medium">
+                       {currentChallenge.food.fr} {currentChallenge.food.emoji}
+                     </span>
+                  </div>
+
+                  <div className="w-full max-w-lg">
+                    {(difficulty === 'easy' || difficulty === 'medium') ? (
+                      <div className="grid grid-cols-2 gap-4">
+                        {options.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            disabled={feedback !== null}
+                            onClick={() => handleSubmit(opt)}
+                            className={`
+                              py-4 px-2 rounded-2xl text-lg font-bold border-b-4 transition-all shadow-sm active:border-b-0 active:translate-y-1
+                              ${feedback === null ? 'bg-white border-slate-200 hover:border-blue-300 hover:bg-blue-50 text-slate-700' : ''}
+                              ${(feedback === 'correct' || feedback === 'incorrect' || feedback === 'timeout') && opt === currentChallenge.correct ? 'bg-emerald-500 border-emerald-600 text-white ring-4 ring-emerald-200' : ''}
+                              ${feedback === 'incorrect' && opt !== currentChallenge.correct ? 'opacity-30 grayscale' : ''}
+                            `}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="relative">
+                        <input 
+                          type="text"
+                          value={userInput}
+                          onChange={(e) => setUserInput(e.target.value)}
+                          disabled={feedback !== null}
+                          placeholder="Écris le verbe..."
+                          className={`
+                            w-full p-4 text-center text-xl font-bold rounded-2xl border-2 outline-none shadow-inner transition-colors
+                            ${feedback === null ? 'border-slate-300 focus:border-blue-500 focus:bg-blue-50' : ''}
+                            ${feedback === 'correct' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : ''}
+                            ${feedback === 'incorrect' ? 'border-rose-500 bg-rose-50 text-rose-700' : ''}
+                          `}
+                          autoFocus
+                        />
+                        {feedback === null && (
+                          <button type="submit" className="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl transition-colors shadow-lg shadow-blue-200 active:scale-95">
+                            Valider
+                          </button>
+                        )}
+                      </form>
+                    )}
+                  </div>
+
+                  <FeedbackMessage feedback={feedback} correctItem={`${currentChallenge.displaySubject} ${currentChallenge.correct}`} onNext={nextRound} />
+
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // --- SHARED COMPONENTS ---
+
+        function GameHUD({ title, lives, score, progress, total, timeLeft, difficulty, color }) {
+          const accentColor = color === 'orange' ? 'text-orange-600' : 'text-blue-600';
+          const progressPercent = (progress / total) * 100;
+
+          return (
+            <div className="mb-6 space-y-4">
+              <div className="flex justify-between items-end">
+                <div>
+                   <div className="flex items-center gap-2 mb-1">
+                     <button className="bg-white p-2 rounded-xl shadow-sm border border-slate-100 text-slate-400 hover:text-slate-600">
+                       <Home size={16} />
+                     </button>
+                     <h2 className={`text-2xl font-black ${accentColor} tracking-tight`}>{title}</h2>
+                   </div>
+                   <div className="flex gap-2">
+                     <span className="bg-slate-800 text-white text-xs font-bold px-2 py-1 rounded-md uppercase">
+                       {difficulty === 'medium' ? 'Intermédiaire' : difficulty === 'hard' ? 'Difficile' : 'Facile'}
+                     </span>
+                     {difficulty === 'medium' && (
+                        <span className="bg-amber-100 text-amber-700 text-xs font-bold px-2 py-1 rounded-md flex items-center gap-1">
+                          <Clock size={12} /> Contre-la-montre
+                        </span>
+                     )}
+                   </div>
+                </div>
+
+                <div className="flex gap-3">
+                   <div className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center min-w-[70px]">
+                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Vies</span>
+                     <div className="flex gap-0.5 mt-1">
+                       {[...Array(3)].map((_, i) => (
+                         <Heart key={i} size={16} className={`${i < lives ? 'fill-rose-500 text-rose-500' : 'text-slate-200 fill-slate-200'}`} />
+                       ))}
+                     </div>
+                   </div>
+                   <div className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center min-w-[70px]">
+                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Points</span>
+                     <span className="font-black text-lg text-slate-700 leading-none mt-1">{score}</span>
+                   </div>
+                </div>
+              </div>
+
+              {/* Progress & Timer Bar */}
+              <div className="bg-white p-1 rounded-full shadow-sm border border-slate-100 flex items-center gap-3 pr-4">
+                <div className="flex-grow h-3 bg-slate-100 rounded-full overflow-hidden relative">
+                  <div 
+                    className={`h-full transition-all duration-500 rounded-full ${color === 'orange' ? 'bg-orange-500' : 'bg-blue-500'}`}
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <span className="text-xs font-bold text-slate-400 whitespace-nowrap">{progress} / {total}</span>
+              </div>
+
+              {difficulty === 'medium' && (
+                 <div className="relative pt-1">
+                   <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                     <div 
+                       className={`h-full transition-all duration-1000 ease-linear ${timeLeft < 4 ? 'bg-red-500' : 'bg-amber-500'}`}
+                       style={{ width: `${(timeLeft / TIMER_SECONDS) * 100}%` }}
+                     />
+                   </div>
+                 </div>
+              )}
+            </div>
+          );
+        }
+
+        function FeedbackMessage({ feedback, correctItem, onNext }) {
+          if (!feedback) return null;
+
+          const isWin = feedback === 'correct';
+          
+          return (
+            <div className={`
+              mt-6 p-4 rounded-2xl border-2 flex flex-col items-center animate-bounce-in
+              ${isWin ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}
+            `}>
+              <div className="flex items-center gap-2 mb-2 font-black text-lg">
+                {isWin ? (
+                   <><CheckCircle className="text-emerald-500" /> <span className="text-emerald-700">Très bien !</span></>
+                ) : (
+                   <><XCircle className="text-rose-500" /> <span className="text-rose-700">{feedback === 'timeout' ? 'Temps écoulé !' : 'Oh non !'}</span></>
+                )}
+              </div>
+              
+              {!isWin && (
+                 <p className="text-slate-600 mb-4">
+                   La bonne réponse est : <span className="font-bold text-slate-800 text-xl block mt-1">{correctItem}</span>
+                 </p>
+              )}
+
+              {!isWin && (
+                <button 
+                  onClick={onNext}
+                  className="bg-slate-800 text-white px-6 py-2 rounded-xl font-bold hover:bg-slate-900 transition-colors"
+                >
+                  Suivant
+                </button>
+              )}
+            </div>
+          );
+        }
+
+        function GameOverScreen({ state, score, onBack }) {
+          const isWin = state === 'won';
+          return (
+            <div className="flex-grow flex items-center justify-center p-4">
+              <div className="bg-white rounded-[2rem] p-8 md:p-12 shadow-2xl text-center max-w-md w-full border border-slate-100 animate-pop-in">
+                <div className="mb-6 flex justify-center">
+                   <div className={`p-6 rounded-full ${isWin ? 'bg-yellow-100 text-yellow-500' : 'bg-slate-100 text-slate-400'}`}>
+                     {isWin ? <Trophy size={64} /> : <XCircle size={64} />}
+                   </div>
+                </div>
+                
+                <h2 className="text-3xl font-black text-slate-800 mb-2">
+                  {isWin ? 'Niveau Terminé !' : 'Jeu Terminé !'}
+                </h2>
+                <p className="text-slate-500 mb-8 font-medium">
+                  {isWin 
+                    ? 'Tu as prouvé être un véritable expert en français !' 
+                    : 'N\'abandonne pas, réessaie pour t\'améliorer.'}
+                </p>
+
+                <div className="bg-slate-50 rounded-2xl p-4 mb-8">
+                  <p className="text-sm text-slate-400 uppercase font-bold tracking-wider">Score Final</p>
+                  <p className="text-4xl font-black text-slate-800">{score}</p>
+                </div>
+
+                <button 
+                  onClick={onBack}
+                  className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+                >
+                  Retour au Menu
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        // --- RENDERIZADO INICIAL ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

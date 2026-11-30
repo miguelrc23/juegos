@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Adventure: Animals & Grammar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .view-section.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounceMascot {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(3deg); }
+        }
+        .mascot {
+            animation: bounceMascot 2.2s infinite ease-in-out;
+        }
+
+        /* Memory Cards */
+        .memory-card {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .memory-card-inner {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+            border-radius: 0.85rem;
+        }
+        .memory-card.flipped .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-card-front, .memory-card-back {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.85rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 0.5rem;
+        }
+        .memory-card-front {
+            background: linear-gradient(135deg, #fde047, #f59e0b);
+            color: #78350f;
+            border: 3px solid #f59e0b;
+        }
+        .memory-card-back {
+            background-color: #ffffff;
+            transform: rotateY(180deg);
+            color: #1e3a8a;
+            border: 3px solid #60a5fa;
+        }
+        .matched .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .matched .memory-card-back {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+
+        /* Shake animation for errors */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .error-shake {
+            animation: shake 0.4s;
+        }
+
+        /* Custom buttons */
+        .btn-primary {
+            background: linear-gradient(to right, #f59e0b, #ea580c);
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #c2410c;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.05);
+        }
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #c2410c;
+        }
+        .btn-secondary {
+            background: linear-gradient(to right, #3b82f6, #2563eb);
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #1d4ed8;
+        }
+        .btn-secondary:hover {
+            filter: brightness(1.05);
+        }
+        .btn-secondary:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #1d4ed8;
+        }
+
+        .locked-module {
+            opacity: 0.65;
+            filter: grayscale(80%);
+            pointer-events: none;
+        }
+
+        .word-piece {
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease-in-out;
+        }
+        .word-piece:hover {
+            transform: scale(1.05);
+        }
+
+        .g6-chip {
+            touch-action: none;
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: box-shadow 0.15s;
+        }
+        .g6-chip:active { cursor: grabbing; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased flex flex-col items-center justify-center p-3 md:p-6 min-h-screen">
+
+    <div id="login-view" class="view-section active flex-col items-center justify-center w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-2xl p-8 text-center border-4 border-white">
+        <div class="mb-6">
+            <span class="text-7xl inline-block mascot">🦉</span>
+        </div>
+        <h1 class="text-4xl font-black mb-2 text-blue-900 tracking-tight">English Adventure</h1>
+        <p class="text-lg mb-6 text-gray-600 font-bold">Animals & Grammar Quest</p>
+        <div class="w-full">
+            <input type="text" id="player-name" placeholder="Enter your name..." class="w-full px-5 py-4 rounded-2xl border-4 border-blue-200 focus:border-blue-500 focus:outline-none text-2xl text-center font-black mb-4 shadow-inner" maxlength="15" autocomplete="off" onkeypress="if(event.key === 'Enter') startGame()">
+            <button onclick="startGame()" class="btn-primary w-full py-4 rounded-2xl text-2xl font-black uppercase tracking-wider">Start Learning!</button>
+        </div>
+        <p id="login-error" class="text-red-500 mt-3 font-bold hidden">Please enter your name to begin!</p>
+    </div>
+
+    <div id="menu-view" class="view-section flex-col w-full max-w-3xl bg-white/90 backdrop-blur-md rounded-3xl shadow-2xl p-4 md:p-8">
+        <div class="flex items-center space-x-4 bg-gradient-to-r from-blue-500 to-indigo-600 p-5 rounded-2xl mb-6 shadow-md text-white">
+            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                <span class="text-4xl mascot">🦉</span>
+            </div>
+            <div>
+                <h2 id="welcome-message" class="text-3xl font-black">Hi, Learner!</h2>
+                <p class="text-blue-100 font-bold text-sm md:text-base">All missions are unlocked! Complete them to practice animals and grammar!</p>
+            </div>
+        </div>
+
+        <div id="results-summary-card" class="bg-gradient-to-r from-amber-100 to-yellow-100 border-4 border-amber-300 rounded-2xl p-4 md:p-5 mb-6 text-gray-800 shadow-sm">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h3 class="text-xl font-black text-amber-900">📊 Progress & Score Report</h3>
+                    <p class="text-sm md:text-base font-bold text-amber-800" id="summary-stats-text">Completed 0/6 modules. Total mistakes: 0</p>
+                </div>
+                <button onclick="downloadResultsJPG()" class="btn-primary px-5 py-3 rounded-xl font-black text-base flex items-center space-x-2 shadow-md hover:scale-105 transition-transform">
+                    <span>📸</span>
+                    <span>Download Results (JPG)</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="module-list">
+            <!-- Dynamic module cards loaded by JS -->
+        </div>
+    </div>
+
+    <div id="game1-view" class="view-section flex-col w-full max-w-4xl bg-white rounded-3xl shadow-2xl p-4 md:p-8">
+        <div class="flex justify-between items-center mb-3">
+            <h2 class="text-2xl font-black text-blue-900">1. Animal Flashcards Match</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+        <p class="text-base md:text-lg mb-3 font-bold text-gray-600">Match the animal picture with its full English name (with article)!</p>
+        
+        <div class="flex justify-between font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+            <span>Mistakes: <span id="g1-mistakes" class="text-red-500">0</span></span>
+            <span>Pairs Found: <span id="g1-matches" class="text-green-600">0</span>/10</span>
+        </div>
+
+        <div id="memory-board" class="grid grid-cols-4 md:grid-cols-5 gap-2 md:gap-3 h-[420px] md:h-[480px]">
+            <!-- Memory cards generated dynamically -->
+        </div>
+
+        <div id="g1-result" class="hidden mt-6 text-center bg-green-50 p-6 rounded-2xl border-2 border-green-300">
+            <h3 class="text-3xl font-black text-green-600 mb-2">🎉 Outstanding Job!</h3>
+            <p class="text-lg font-bold text-green-800 mb-4">You matched all 10 target animals!</p>
+            <button onclick="finishGame(1)" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Continue to Menu</button>
+        </div>
+    </div>
+
+    <div id="game2-view" class="view-section flex-col w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-4 md:p-8 items-center">
+        <div class="flex justify-between items-center w-full mb-2">
+            <h2 class="text-2xl font-black text-blue-900">2. Save the Animal (Hangman)</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+        <p class="text-base md:text-lg mb-2 text-center font-bold text-gray-600">Guess the target animal names letter by letter!</p>
+        
+        <div class="flex justify-between w-full font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+            <span>Animal Level: <span id="g2-level" class="text-indigo-600">1</span>/5</span>
+            <span>Mistakes: <span id="g2-mistakes-count" class="text-red-500">0</span></span>
+            <span>Lives: <span id="g2-lives" class="text-red-500">6</span> ❤️</span>
+        </div>
+
+        <div id="lives-display" class="text-3xl md:text-4xl tracking-widest mb-4">❤️❤️❤️❤️❤️❤️</div>
+
+        <div id="g2-hint" class="text-lg font-bold text-amber-700 bg-amber-50 px-4 py-2 rounded-xl mb-4 border border-amber-200">
+            Hint: Safari animal
+        </div>
+
+        <div id="g2-word" class="text-3xl md:text-5xl font-black tracking-[0.2em] md:tracking-[0.4em] mb-6 text-gray-800 min-h-[3.5rem] flex items-center justify-center">
+            _ _ _ _
+        </div>
+
+        <div id="keyboard" class="grid grid-cols-7 gap-1.5 md:gap-2 w-full max-w-lg mx-auto mb-4">
+            <!-- Keyboard generated by JS -->
+        </div>
+
+        <div id="g2-feedback" class="text-xl font-bold mb-4 h-8 text-center"></div>
+
+        <div id="g2-result" class="hidden mt-4 text-center w-full bg-blue-50 p-6 rounded-2xl border-2 border-blue-200">
+            <h3 id="g2-result-msg" class="text-3xl font-black mb-3"></h3>
+            <button onclick="finishGame(2)" id="g2-btn-finish" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold hidden">Continue to Menu</button>
+            <button onclick="nextHangmanWord()" id="g2-btn-next" class="btn-secondary px-8 py-3 rounded-xl text-xl font-bold">Next Animal ➡️</button>
+            <button onclick="restartHangmanWord()" id="g2-btn-retry" class="bg-gray-300 hover:bg-gray-400 px-8 py-3 rounded-xl text-xl font-bold text-gray-800 hidden">Try Again 🔄</button>
+        </div>
+    </div>
+
+    <div id="game3-view" class="view-section flex-col w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-4 md:p-8 items-center text-center">
+         <div class="flex justify-between items-center w-full mb-4">
+            <h2 class="text-2xl font-black text-blue-900">3. Who am I? (5th Grade Riddles)</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+        <p class="text-lg mb-4 font-bold text-gray-600">Read the simple clue and type the animal name!</p>
+
+        <div class="w-full bg-amber-50 p-6 rounded-2xl border-4 border-amber-300 mb-3 relative text-left">
+            <span class="absolute -top-4 -left-3 text-4xl">🔎</span>
+            <p id="g3-description" class="text-xl md:text-2xl font-bold text-amber-900 pl-4"></p>
+        </div>
+
+        <div id="g3-hint-box" class="w-full bg-amber-100 border-2 border-amber-400 rounded-xl p-3 mb-4 text-center text-amber-900 font-bold hidden">
+            <span>💡 Letter Hint: </span><span id="g3-hint-text" class="font-black tracking-[0.2em] text-2xl text-indigo-900"></span>
+        </div>
+
+        <div class="w-full flex justify-between font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+             <span>Riddle: <span id="g3-current" class="text-indigo-600">1</span>/8</span>
+             <span>Attempts: <span id="g3-attempts" class="text-indigo-600">0</span></span>
+             <span>Mistakes: <span id="g3-mistakes" class="text-red-500">0</span></span>
+        </div>
+
+        <div class="flex flex-col md:flex-row w-full gap-3 justify-center items-center">
+            <input type="text" id="g3-input" placeholder="Type animal name (e.g., elephant)" class="w-full md:w-2/3 px-4 py-3.5 rounded-xl border-4 border-gray-200 focus:border-blue-500 focus:outline-none text-xl text-center font-black" autocomplete="off">
+            <button onclick="checkG3Answer()" class="btn-secondary w-full md:w-1/3 py-3.5 rounded-xl text-xl font-black">Submit</button>
+        </div>
+        
+        <p id="g3-feedback" class="text-lg font-bold mt-3 h-6 text-red-500"></p>
+
+        <div id="g3-result" class="hidden mt-6 text-center w-full bg-green-50 p-6 rounded-2xl border-2 border-green-300">
+            <h3 class="text-3xl font-black text-green-600 mb-2">Excellent Detective Work!</h3>
+            <p class="text-lg font-bold text-green-800 mb-4">You identified all target animals!</p>
+            <button onclick="finishGame(3)" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Continue to Menu</button>
+        </div>
+    </div>
+
+    <div id="gdrag-view" class="view-section flex-col w-full max-w-3xl bg-white rounded-3xl shadow-2xl p-4 md:p-8 items-center text-center">
+        <div class="flex justify-between items-center w-full mb-3">
+            <h2 class="text-2xl md:text-3xl font-black text-purple-900">4. Grammar Practice</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+
+        <!-- Quick reminder -->
+        <div class="w-full bg-purple-50 border-2 border-purple-200 rounded-2xl p-3 md:p-4 mb-4 text-left">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-3xl mascot">🦉</span>
+                <h3 class="text-lg md:text-xl font-black text-purple-900">Quick Reminder</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm md:text-base font-bold text-gray-700">
+                <div class="bg-white rounded-xl border-2 border-purple-200 p-3">
+                    <p class="font-black text-purple-900 mb-1">Comparative <span class="text-gray-500 font-bold">(2 things)</span></p>
+                    <p>short adjective + <b>-er than</b></p>
+                    <p>more + long adjective + <b>than</b></p>
+                    <p class="mt-1 text-indigo-900">🦒 The giraffe is <b>taller than</b> the monkey.</p>
+                    <p class="text-indigo-900">🐊 The crocodile is <b>more dangerous than</b> the zebra.</p>
+                </div>
+                <div class="bg-white rounded-xl border-2 border-purple-200 p-3">
+                    <p class="font-black text-purple-900 mb-1">Superlative <span class="text-gray-500 font-bold">(3 or more things)</span></p>
+                    <p><b>the</b> + short adjective + <b>-est</b></p>
+                    <p><b>the most</b> + long adjective</p>
+                    <p class="mt-1 text-indigo-900">🦒 The giraffe is <b>the tallest</b> animal.</p>
+                    <p class="text-indigo-900">🐊 The crocodile is <b>the most dangerous</b> animal in the river.</p>
+                </div>
+            </div>
+            <p class="mt-2 text-sm md:text-base font-bold text-gray-700 bg-white rounded-xl border-2 border-purple-200 p-2 text-center">
+                Irregular: <b>good ➡️ better ➡️ the best</b> &nbsp;|&nbsp; <b>bad ➡️ worse ➡️ the worst</b>
+            </p>
+        </div>
+
+        <button id="g6-start-btn" onclick="startG6()" class="btn-primary w-full py-4 rounded-xl text-2xl font-black uppercase tracking-wide">Start the Activity 🚀</button>
+
+        <div id="g6-activity" class="hidden w-full">
+            <p id="g6-instruction" class="text-base md:text-lg mb-3 font-bold text-gray-600"></p>
+
+            <div class="w-full flex flex-wrap justify-between gap-2 font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+                <span>Level <span id="g6-level" class="text-indigo-600">1</span>/2 &middot; Sentence <span id="g6-current" class="text-indigo-600">1</span>/10</span>
+                <span>✅ Correct: <span id="g6-correct" class="text-green-600">0</span></span>
+                <span>❌ Incorrect: <span id="g6-wrong" class="text-red-500">0</span></span>
+            </div>
+
+            <div id="g6-play" class="w-full">
+                <div id="g6-sentence" class="w-full bg-indigo-50 border-4 border-indigo-200 rounded-2xl p-4 md:p-6 mb-4 flex flex-wrap items-center justify-center gap-3 shadow-inner"></div>
+                <p class="text-sm font-bold text-gray-500 mb-2">Drag each one to its place (or tap it, then tap the empty space).</p>
+                <div id="g6-pool" class="w-full min-h-[7rem] bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 flex flex-wrap items-center justify-center gap-4"></div>
+                <p id="g6-feedback" class="text-lg font-black mt-3 h-7"></p>
+            </div>
+
+            <div id="g6-levelup" class="hidden mt-4 text-center w-full bg-amber-50 p-6 rounded-2xl border-2 border-amber-300">
+                <h3 class="text-3xl font-black text-amber-600 mb-2">⭐ Level 1 complete!</h3>
+                <p class="text-lg font-bold text-amber-800 mb-4">Now it's harder: there are no pictures. Move the <b>words</b> to the right place!</p>
+                <button onclick="startG6Level2()" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Go to Level 2 ➡️</button>
+            </div>
+
+            <div id="g6-final" class="hidden mt-4 text-center w-full bg-green-50 p-6 rounded-2xl border-2 border-green-300">
+                <h3 class="text-3xl font-black text-green-600 mb-2">🎉 Great comparing!</h3>
+                <p id="g6-final-text" class="text-lg font-bold text-green-800 mb-4"></p>
+                <button onclick="finishGame(4)" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Continue to Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game4-view" class="view-section flex-col w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-4 md:p-8 items-center text-center">
+        <div class="flex justify-between items-center w-full mb-4">
+            <h2 class="text-2xl font-black text-blue-900">5. Grammar Drill</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+        <p class="text-lg mb-3 font-bold text-gray-600">Choose the correct word to complete the sentence!</p>
+
+        <div class="w-full flex justify-between font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+             <span>Question: <span id="g4-current" class="text-indigo-600">1</span>/12</span>
+             <span>Mistakes: <span id="g4-mistakes" class="text-red-500">0</span></span>
+        </div>
+
+        <div class="w-full bg-indigo-50 p-6 rounded-2xl border-4 border-indigo-200 mb-6 min-h-[8rem] flex items-center justify-center shadow-inner">
+            <p id="g4-sentence" class="text-xl md:text-2xl font-black text-indigo-950 leading-relaxed"></p>
+        </div>
+
+        <div id="g4-options" class="grid grid-cols-1 gap-3 w-full">
+            <!-- Options generated by JS -->
+        </div>
+
+        <div id="g4-result" class="hidden mt-6 text-center w-full bg-green-50 p-6 rounded-2xl border-2 border-green-300">
+            <h3 class="text-3xl font-black text-green-600 mb-2">Awesome Grammar Precision!</h3>
+            <p class="text-lg font-bold text-green-800 mb-4">You completed all grammar drills!</p>
+            <button onclick="finishGame(5)" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Continue to Menu</button>
+        </div>
+    </div>
+
+    <div id="game5-view" class="view-section flex-col w-full max-w-3xl bg-white rounded-3xl shadow-2xl p-4 md:p-8 items-center text-center">
+        <div class="flex justify-between items-center w-full mb-3">
+            <h2 class="text-2xl font-black text-blue-900">6. Sentence Master</h2>
+            <button onclick="returnToMenu()" class="text-gray-500 hover:text-red-500 font-bold bg-gray-100 px-4 py-2 rounded-xl">Exit</button>
+        </div>
+        <p class="text-base md:text-lg mb-2 font-bold text-gray-600">Click words in the correct order to form complete sentences!</p>
+
+        <div class="w-full flex justify-between font-bold text-blue-800 mb-4 px-4 bg-blue-50 py-2 rounded-xl border border-blue-200">
+             <span>Sentence: <span id="g5-current" class="text-indigo-600">1</span>/6</span>
+             <span>Mistakes: <span id="g5-mistakes" class="text-red-500">0</span></span>
+        </div>
+
+        <!-- Target area where selected words go -->
+        <div id="g5-target-area" class="w-full min-h-[6rem] bg-gray-50 border-4 border-dashed border-gray-300 rounded-2xl mb-4 p-4 flex flex-wrap content-start items-center gap-2 transition-all">
+            <!-- Selected word tokens -->
+        </div>
+
+        <!-- Source area with available shuffled words -->
+        <div id="g5-source-area" class="w-full min-h-[6rem] bg-blue-50 rounded-2xl p-4 flex flex-wrap justify-center items-center gap-2 mb-6 border border-blue-200">
+            <!-- Available word tokens -->
+        </div>
+
+        <div class="flex gap-4 w-full justify-center">
+            <button onclick="checkG5Answer()" class="btn-secondary px-8 py-3.5 rounded-xl text-xl font-bold">Check Sentence ✨</button>
+            <button onclick="resetG5Words()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-3.5 rounded-xl text-xl font-bold">Reset 🔄</button>
+        </div>
+
+        <div id="g5-result" class="hidden mt-6 text-center w-full bg-yellow-50 p-6 rounded-2xl border-4 border-yellow-300">
+            <h3 class="text-4xl font-black text-yellow-600 mb-2">🎉 CHAMPION LEARNER! 🎉</h3>
+            <p class="text-xl font-bold text-gray-800 mb-6">You masterfully completed all animal vocabulary & grammar levels!</p>
+            <button onclick="finishGame(6)" class="btn-primary px-8 py-3 rounded-xl text-xl font-bold">Return to Menu</button>
+        </div>
+    </div>
+
+    <div id="custom-alert" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl transform transition-transform scale-95 border-4 border-blue-200" id="alert-box">
+            <h3 id="alert-title" class="text-2xl font-black text-red-500 mb-2">Notice</h3>
+            <p id="alert-message" class="text-lg font-bold text-gray-700 mb-6">Message content</p>
+            <button onclick="closeAlert()" class="btn-primary w-full py-3 rounded-xl text-lg font-bold">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const animalList = [
+            { name: 'BEAR', article: 'a bear', emoji: '🐻', hint: 'Forest animal' },
+            { name: 'CAMEL', article: 'a camel', emoji: '🐪', hint: 'Desert animal' },
+            { name: 'CROCODILE', article: 'a crocodile', emoji: '🐊', hint: 'River reptile' },
+            { name: 'ELEPHANT', article: 'an elephant', emoji: '🐘', hint: 'Giant animal' },
+            { name: 'GIRAFFE', article: 'a giraffe', emoji: '🦒', hint: 'Tall animal' },
+            { name: 'KANGAROO', article: 'a kangaroo', emoji: '🦘', hint: 'Jumping animal' },
+            { name: 'LION', article: 'a lion', emoji: '🦁', hint: 'King of jungle' },
+            { name: 'MONKEY', article: 'a monkey', emoji: '🐒', hint: 'Tree climber' },
+            { name: 'SNAKE', article: 'a snake', emoji: '🐍', hint: 'Slithering reptile' },
+            { name: 'ZEBRA', article: 'a zebra', emoji: '🦓', hint: 'Striped safari animal' }
+        ];
+
+        const gameState = {
+            playerName: '',
+            currentView: 'login-view',
+            modules: [
+                { id: 1, type: 'game', title: '1. Animal Match', desc: 'Vocabulary Flashcards', completed: false, mistakes: 0 },
+                { id: 2, type: 'game', title: '2. Save the Animal', desc: 'Hangman Vocabulary', completed: false, mistakes: 0 },
+                { id: 3, type: 'game', title: '3. Who am I?', desc: '5th Grade Riddles', completed: false, mistakes: 0 },
+                { id: 4, type: 'game', title: '4. Grammar Practice', desc: 'Reminder & Drag', completed: false, mistakes: 0, correct: 0 },
+                { id: 5, type: 'game', title: '5. Grammar Drill', desc: 'Comparative Quiz', completed: false, mistakes: 0 },
+                { id: 6, type: 'game', title: '6. Sentence Master', desc: 'Syntax Unscramble', completed: false, mistakes: 0 }
+            ]
+        };
+
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            const target = document.getElementById(viewId);
+            if (target) {
+                target.classList.add('active');
+                gameState.currentView = viewId;
+            }
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (!nameInput) {
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('login-error').classList.add('hidden');
+            gameState.playerName = nameInput;
+            document.getElementById('welcome-message').innerText = `Hi, ${gameState.playerName}! 🦉`;
+            renderMenu();
+            showView('menu-view');
+        }
+
+        function showAlert(title, message, showButton = true) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            const btn = document.querySelector('#alert-box button');
+            if (showButton) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+            document.getElementById('custom-alert').classList.remove('hidden');
+            document.getElementById('custom-alert').classList.add('flex');
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+            document.getElementById('custom-alert').classList.remove('flex');
+        }
+
+        function renderMenu() {
+            const list = document.getElementById('module-list');
+            list.innerHTML = '';
+
+            let completedCount = 0;
+            let totalMistakes = 0;
+
+            gameState.modules.forEach((mod) => {
+                if (mod.completed) {
+                    completedCount++;
+                    totalMistakes += mod.mistakes;
+                }
+
+                // All modules are unlocked from the start
+                const isLocked = false;
+                
+                const card = document.createElement('div');
+                card.className = `p-5 rounded-2xl border-4 flex flex-col justify-between transition-all ${
+                    mod.completed 
+                        ? 'border-green-400 bg-green-50 shadow-md hover:shadow-lg hover:-translate-y-0.5 cursor-pointer' 
+                        : 'border-blue-400 bg-white shadow-lg hover:shadow-xl hover:-translate-y-1 cursor-pointer'
+                }`;
+                
+                card.onclick = () => loadModule(mod.id);
+
+                let statusBadge = '';
+                if (mod.completed) {
+                    let scoreText = mod.id === 4 ? `Correct: ${mod.correct}/20 · Incorrect: ${mod.mistakes}` : (mod.type === 'game' ? `Errors: ${mod.mistakes}` : 'Read & Mastered');
+                    statusBadge = `<div class="mt-3 inline-flex items-center bg-green-500 text-white text-xs md:text-sm font-black px-3 py-1.5 rounded-full w-max shadow-sm">✅ Passed (${scoreText})</div>`;
+                } else {
+                    statusBadge = `<div class="mt-3 inline-flex items-center bg-amber-500 text-white text-xs md:text-sm font-black px-3 py-1.5 rounded-full w-max shadow-sm animate-pulse">▶️ Play Now</div>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <span class="text-xs font-black text-indigo-500 uppercase tracking-wider">${mod.desc}</span>
+                        <h3 class="text-xl font-black text-gray-800 mt-1">${mod.title}</h3>
+                    </div>
+                    ${statusBadge}
+                `;
+                list.appendChild(card);
+            });
+
+            document.getElementById('summary-stats-text').innerText = `Completed ${completedCount}/6 modules. Total mistakes recorded: ${totalMistakes}`;
+        }
+
+        function downloadResultsJPG() {
+            const target = document.getElementById('menu-view');
+            
+            // Show loading alert
+            showAlert("Generating JPG", "Creating your result image file...", false);
+
+            html2canvas(target, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                closeAlert();
+                const link = document.createElement('a');
+                const cleanName = (gameState.playerName || 'Learner').replace(/[^a-zA-Z0-9]/g, '_');
+                link.download = `English_Adventure_${cleanName}_Results.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.click();
+            }).catch(err => {
+                closeAlert();
+                showAlert("Export Error", "Could not capture screenshot. " + err.message);
+            });
+        }
+
+        function loadModule(id) {
+            switch(id) {
+                case 1: initGame1(); break;
+                case 2: initGame2(); break;
+                case 3: initGame3(); break;
+                case 4: initGame6(); break;
+                case 5: initGame4(); break;
+                case 6: initGame5(); break;
+            }
+        }
+
+        function returnToMenu() {
+            renderMenu();
+            showView('menu-view');
+        }
+
+        function finishGame(id) {
+            const mod = gameState.modules.find(m => m.id === id);
+            mod.completed = true;
+            if(id === 1) mod.mistakes = g1Mistakes;
+            if(id === 2) mod.mistakes = g2MistakesTotal;
+            if(id === 3) mod.mistakes = g3Mistakes;
+            if(id === 4) { mod.mistakes = g6Wrong; mod.correct = g6Correct; }
+            if(id === 5) mod.mistakes = g4Mistakes;
+            if(id === 6) mod.mistakes = g5Mistakes;
+            
+            returnToMenu();
+        }
+
+        let g1Flipped = [];
+        let g1Matches = 0;
+        let g1Mistakes = 0;
+        let g1CanFlip = true;
+
+        function initGame1() {
+            g1Matches = 0;
+            g1Mistakes = 0;
+            g1Flipped = [];
+            g1CanFlip = true;
+            document.getElementById('g1-mistakes').innerText = '0';
+            document.getElementById('g1-matches').innerText = '0';
+            document.getElementById('g1-result').classList.add('hidden');
+            
+            const board = document.getElementById('memory-board');
+            board.innerHTML = '';
+
+            let pairs = [];
+            animalList.forEach(a => {
+                pairs.push({ key: a.name, content: a.emoji, type: 'emoji' });
+                pairs.push({ key: a.name, content: a.article, type: 'text' });
+            });
+
+            pairs.sort(() => Math.random() - 0.5);
+
+            pairs.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.key = item.key;
+                card.dataset.index = index;
+                
+                card.innerHTML = `
+                    <div class="memory-card-inner">
+                        <div class="memory-card-front text-3xl">❓</div>
+                        <div class="memory-card-back ${item.type === 'text' ? 'text-base md:text-lg font-black capitalize' : 'text-4xl'}">${item.content}</div>
+                    </div>
+                `;
+                
+                card.onclick = () => flipG1Card(card);
+                board.appendChild(card);
+            });
+
+            showView('game1-view');
+        }
+
+        function flipG1Card(card) {
+            if (!g1CanFlip || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            g1Flipped.push(card);
+
+            if (g1Flipped.length === 2) {
+                g1CanFlip = false;
+                checkG1Match();
+            }
+        }
+
+        function checkG1Match() {
+            const [c1, c2] = g1Flipped;
+            if (c1.dataset.key === c2.dataset.key) {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                g1Matches++;
+                document.getElementById('g1-matches').innerText = g1Matches;
+                
+                if (g1Matches === 10) {
+                    setTimeout(() => document.getElementById('g1-result').classList.remove('hidden'), 500);
+                }
+                resetG1Flip();
+            } else {
+                g1Mistakes++;
+                document.getElementById('g1-mistakes').innerText = g1Mistakes;
+                setTimeout(() => {
+                    c1.classList.remove('flipped');
+                    c2.classList.remove('flipped');
+                    resetG1Flip();
+                }, 900);
+            }
+        }
+
+        function resetG1Flip() {
+            g1Flipped = [];
+            g1CanFlip = true;
+        }
+
+        const g2Targets = [
+            animalList[0], // BEAR
+            animalList[1], // CAMEL
+            animalList[2], // CROCODILE
+            animalList[5], // KANGAROO
+            animalList[9]  // ZEBRA
+        ];
+        let g2Level = 0;
+        let g2CurrentObj = null;
+        let g2GuessedLetters = [];
+        let g2Lives = 6;
+        let g2MistakesTotal = 0;
+
+        function initGame2() {
+            g2Level = 0;
+            g2MistakesTotal = 0;
+            document.getElementById('g2-mistakes-count').innerText = '0';
+            startHangmanLevel();
+            showView('game2-view');
+        }
+
+        function startHangmanLevel() {
+            if (g2Level >= g2Targets.length) {
+                document.getElementById('g2-result-msg').innerText = "All 5 animals saved!";
+                document.getElementById('g2-result-msg').className = "text-3xl font-black text-green-600 mb-2";
+                document.getElementById('g2-btn-finish').classList.remove('hidden');
+                document.getElementById('g2-btn-next').classList.add('hidden');
+                document.getElementById('g2-btn-retry').classList.add('hidden');
+                document.getElementById('g2-result').classList.remove('hidden');
+                document.getElementById('keyboard').innerHTML = '';
+                return;
+            }
+
+            g2CurrentObj = g2Targets[g2Level];
+            g2GuessedLetters = [];
+            g2Lives = 6;
+            
+            document.getElementById('g2-level').innerText = g2Level + 1;
+            document.getElementById('g2-hint').innerText = `Hint: ${g2CurrentObj.hint} ${g2CurrentObj.emoji}`;
+            document.getElementById('g2-result').classList.add('hidden');
+            document.getElementById('g2-feedback').innerText = '';
+            updateG2Display();
+            buildKeyboard();
+        }
+
+        function buildKeyboard() {
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = '';
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            letters.forEach(l => {
+                const btn = document.createElement('button');
+                btn.innerText = l;
+                btn.className = 'bg-blue-100 hover:bg-blue-200 text-blue-900 font-black py-2.5 md:py-3.5 rounded-lg text-lg shadow-sm transition-colors';
+                btn.onclick = () => guessG2Letter(l, btn);
+                kb.appendChild(btn);
+            });
+        }
+
+        function guessG2Letter(letter, btn) {
+            btn.disabled = true;
+            g2GuessedLetters.push(letter);
+
+            if (g2CurrentObj.name.includes(letter)) {
+                btn.className = 'bg-green-500 text-white font-black py-2.5 md:py-3.5 rounded-lg text-lg shadow-sm';
+            } else {
+                btn.className = 'bg-gray-300 text-gray-500 font-black py-2.5 md:py-3.5 rounded-lg text-lg';
+                g2Lives--;
+                g2MistakesTotal++;
+                document.getElementById('g2-mistakes-count').innerText = g2MistakesTotal;
+                document.getElementById('lives-display').classList.add('error-shake');
+                setTimeout(() => document.getElementById('lives-display').classList.remove('error-shake'), 400);
+            }
+            updateG2Display();
+            checkG2WinLoss();
+        }
+
+        function updateG2Display() {
+            document.getElementById('g2-lives').innerText = g2Lives;
+            
+            let hearts = '';
+            for(let i = 0; i < 6; i++) {
+                hearts += i < g2Lives ? '❤️' : '🖤';
+            }
+            document.getElementById('lives-display').innerText = hearts;
+
+            let displayWord = '';
+            for (let char of g2CurrentObj.name) {
+                if (g2GuessedLetters.includes(char)) {
+                    displayWord += char + ' ';
+                } else {
+                    displayWord += '_ ';
+                }
+            }
+            document.getElementById('g2-word').innerText = displayWord.trim();
+        }
+
+        function checkG2WinLoss() {
+            const wordChars = g2CurrentObj.name.split('');
+            const isWin = wordChars.every(c => g2GuessedLetters.includes(c));
+
+            if (isWin) {
+                disableKeyboard();
+                document.getElementById('g2-feedback').innerText = `Awesome! It's ${g2CurrentObj.article.toUpperCase()}! ${g2CurrentObj.emoji}`;
+                document.getElementById('g2-feedback').className = "text-xl font-black mb-4 text-green-600";
+                document.getElementById('g2-result').classList.remove('hidden');
+                document.getElementById('g2-btn-next').classList.remove('hidden');
+                document.getElementById('g2-btn-retry').classList.add('hidden');
+                document.getElementById('g2-btn-finish').classList.add('hidden');
+            } else if (g2Lives <= 0) {
+                disableKeyboard();
+                document.getElementById('g2-word').innerText = g2CurrentObj.name.split('').join(' ');
+                document.getElementById('g2-word').classList.add('text-red-500');
+                document.getElementById('g2-feedback').innerText = "Out of lives! Let's try this animal again.";
+                document.getElementById('g2-feedback').className = "text-xl font-black mb-4 text-red-500";
+                document.getElementById('g2-result').classList.remove('hidden');
+                document.getElementById('g2-btn-next').classList.add('hidden');
+                document.getElementById('g2-btn-retry').classList.remove('hidden');
+                document.getElementById('g2-btn-finish').classList.add('hidden');
+            }
+        }
+
+        function disableKeyboard() {
+            document.querySelectorAll('#keyboard button').forEach(b => b.disabled = true);
+        }
+
+        function nextHangmanWord() {
+            g2Level++;
+            document.getElementById('g2-word').classList.remove('text-red-500');
+            startHangmanLevel();
+        }
+
+        function restartHangmanWord() {
+            document.getElementById('g2-word').classList.remove('text-red-500');
+            startHangmanLevel();
+        }
+
+        const g3Riddles = [
+            { desc: "I am big and gray with a long trunk.", answer: "ELEPHANT", articleAnswer: "AN ELEPHANT" },
+            { desc: "I am tall with a very long neck and brown spots.", answer: "GIRAFFE", articleAnswer: "A GIRAFFE" },
+            { desc: "I am green with sharp teeth and I live in rivers.", answer: "CROCODILE", articleAnswer: "A CROCODILE" },
+            { desc: "I live in the desert and I have humps on my back.", answer: "CAMEL", articleAnswer: "A CAMEL" },
+            { desc: "I have no legs and I slither on the ground.", answer: "SNAKE", articleAnswer: "A SNAKE" },
+            { desc: "I live in Australia, hop on two legs, and carry my baby in a pouch.", answer: "KANGAROO", articleAnswer: "A KANGAROO" },
+            { desc: "I am a big cat and the king of the jungle.", answer: "LION", articleAnswer: "A LION" },
+            { desc: "I like bananas and I love climbing trees.", answer: "MONKEY", articleAnswer: "A MONKEY" }
+        ];
+        let g3Index = 0;
+        let g3Mistakes = 0;
+        let g3Attempts = 0;
+        let g3RevealedLettersCount = 0;
+
+        function initGame3() {
+            g3Index = 0;
+            g3Mistakes = 0;
+            g3Attempts = 0;
+            document.getElementById('g3-mistakes').innerText = '0';
+            document.getElementById('g3-attempts').innerText = '0';
+            document.getElementById('g3-result').classList.add('hidden');
+            loadG3Riddle();
+            showView('game3-view');
+        }
+
+        function loadG3Riddle() {
+            if (g3Index >= g3Riddles.length) {
+                document.getElementById('g3-result').classList.remove('hidden');
+                document.getElementById('g3-input').disabled = true;
+                document.getElementById('g3-hint-box').classList.add('hidden');
+                return;
+            }
+            g3RevealedLettersCount = 0;
+            document.getElementById('g3-current').innerText = g3Index + 1;
+            document.getElementById('g3-description').innerText = `"${g3Riddles[g3Index].desc}"`;
+            document.getElementById('g3-input').value = '';
+            document.getElementById('g3-input').disabled = false;
+            document.getElementById('g3-feedback').innerText = '';
+            document.getElementById('g3-hint-box').classList.add('hidden');
+            document.getElementById('g3-input').focus();
+        }
+
+        function updateG3Hint() {
+            const targetWord = g3Riddles[g3Index].answer;
+            g3RevealedLettersCount = Math.min(g3RevealedLettersCount + 1, targetWord.length);
+
+            let hintPattern = '';
+            for (let i = 0; i < targetWord.length; i++) {
+                if (i < g3RevealedLettersCount) {
+                    hintPattern += targetWord[i] + ' ';
+                } else {
+                    hintPattern += '_ ';
+                }
+            }
+
+            document.getElementById('g3-hint-text').innerText = hintPattern.trim();
+            document.getElementById('g3-hint-box').classList.remove('hidden');
+        }
+
+        function checkG3Answer() {
+            const rawInput = document.getElementById('g3-input').value.trim().toUpperCase();
+            if (!rawInput) return;
+
+            g3Attempts++;
+            document.getElementById('g3-attempts').innerText = g3Attempts;
+
+            const target = g3Riddles[g3Index].answer;
+            const articleTarget = g3Riddles[g3Index].articleAnswer;
+
+            if (rawInput === target || rawInput === articleTarget) {
+                document.getElementById('g3-feedback').innerText = 'Correct! Great job! 🌟';
+                document.getElementById('g3-feedback').className = 'text-lg font-black mt-3 h-6 text-green-600';
+                g3Index++;
+                setTimeout(loadG3Riddle, 900);
+            } else {
+                g3Mistakes++;
+                document.getElementById('g3-mistakes').innerText = g3Mistakes;
+                updateG3Hint();
+                document.getElementById('g3-feedback').innerText = 'Not quite! Here is a letter hint to help you:';
+                document.getElementById('g3-feedback').className = 'text-lg font-black mt-3 h-6 text-red-500';
+                document.getElementById('g3-input').classList.add('error-shake');
+                setTimeout(() => document.getElementById('g3-input').classList.remove('error-shake'), 400);
+            }
+        }
+
+        document.getElementById('g3-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkG3Answer();
+        });
+
+
+        // ---------- Module 4: Grammar Practice (drag & drop) ----------
+        const G6 = {};
+        animalList.forEach(a => {
+            const k = a.name.toLowerCase();
+            G6[k] = { emoji: a.emoji, the: 'the ' + k, a: a.article };
+        });
+
+        // [subject, object, phrase]
+        const g6Level1 = [
+            ['giraffe', 'monkey', 'taller than'],
+            ['elephant', 'zebra', 'bigger than'],
+            ['kangaroo', 'snake', 'faster than'],
+            ['crocodile', 'monkey', 'longer than'],
+            ['zebra', 'giraffe', 'shorter than'],
+            ['elephant', 'lion', 'heavier than'],
+            ['monkey', 'bear', 'lighter than'],
+            ['snake', 'camel', 'smaller than'],
+            ['kangaroo', 'elephant', 'better at jumping than'],
+            ['crocodile', 'camel', 'better at swimming than']
+        ];
+        const g6Level2 = [
+            ['lion', 'monkey', 'stronger than'],
+            ['camel', 'zebra', 'taller than'],
+            ['monkey', 'zebra', 'lighter than'],
+            ['crocodile', 'snake', 'heavier than'],
+            ['zebra', 'elephant', 'faster than'],
+            ['monkey', 'giraffe', 'shorter than'],
+            ['elephant', 'kangaroo', 'worse at jumping than'],
+            ['monkey', 'crocodile', 'better at climbing than'],
+            ['bear', 'monkey', 'heavier than'],
+            ['snake', 'lion', 'slower than']
+        ];
+
+        let g6Level = 1;
+        let g6Index = 0;
+        let g6Correct = 0;
+        let g6Wrong = 0;
+        let g6HadError = false;
+        let g6Locked = false;
+        let g6Slots = [null, null];
+        let g6Pool = [];
+        let g6Sel = null;
+
+        function g6Set() { return g6Level === 1 ? g6Level1 : g6Level2; }
+
+        function initGame6() {
+            g6Level = 1;
+            g6Index = 0;
+            g6Correct = 0;
+            g6Wrong = 0;
+            g6Sel = null;
+            g6UpdateStats();
+            document.getElementById('g6-start-btn').classList.remove('hidden');
+            document.getElementById('g6-activity').classList.add('hidden');
+            document.getElementById('g6-levelup').classList.add('hidden');
+            document.getElementById('g6-final').classList.add('hidden');
+            document.getElementById('g6-play').classList.remove('hidden');
+            showView('gdrag-view');
+        }
+
+        function startG6() {
+            document.getElementById('g6-start-btn').classList.add('hidden');
+            document.getElementById('g6-activity').classList.remove('hidden');
+            loadG6Sentence();
+        }
+
+        function startG6Level2() {
+            g6Level = 2;
+            g6Index = 0;
+            document.getElementById('g6-levelup').classList.add('hidden');
+            document.getElementById('g6-play').classList.remove('hidden');
+            loadG6Sentence();
+        }
+
+        function g6UpdateStats() {
+            document.getElementById('g6-level').innerText = g6Level;
+            document.getElementById('g6-current').innerText = Math.min(g6Index + 1, 10);
+            document.getElementById('g6-correct').innerText = g6Correct;
+            document.getElementById('g6-wrong').innerText = g6Wrong;
+        }
+
+        function loadG6Sentence() {
+            const s = g6Set()[g6Index];
+            g6HadError = false;
+            g6Locked = false;
+            g6Sel = null;
+            g6Slots = [null, null];
+            const items = [
+                { key: s[0], text: G6[s[0]].the },
+                { key: s[1], text: G6[s[1]].a }
+            ];
+            if (Math.random() < 0.5) items.reverse();
+            g6Pool = items;
+            document.getElementById('g6-instruction').innerText = g6Level === 1
+                ? 'Level 1: Move the animal pictures to the right place in the sentence!'
+                : 'Level 2: Move the words to the right place in the sentence!';
+            document.getElementById('g6-feedback').innerText = '';
+            g6UpdateStats();
+            g6Render();
+        }
+
+        function g6Chip(item) {
+            const d = document.createElement('div');
+            d.className = 'g6-chip ' + (g6Level === 1
+                ? 'w-20 h-20 md:w-24 md:h-24 flex items-center justify-center text-5xl md:text-6xl bg-white border-4 border-indigo-300 rounded-2xl shadow-md'
+                : 'px-4 py-3 text-xl md:text-2xl font-black bg-white border-4 border-indigo-300 text-indigo-900 rounded-xl shadow-md whitespace-nowrap');
+            d.textContent = g6Level === 1 ? G6[item.key].emoji : item.text;
+            if (g6Sel === item) d.classList.add('ring-4', 'ring-amber-400');
+            d.addEventListener('pointerdown', e => g6Down(e, item, d));
+            return d;
+        }
+
+        function g6Render() {
+            const s = g6Set()[g6Index];
+            const area = document.getElementById('g6-sentence');
+            area.innerHTML = '';
+
+            const mkText = t => {
+                const sp = document.createElement('span');
+                sp.className = 'text-2xl md:text-3xl font-black text-indigo-950';
+                sp.textContent = t;
+                return sp;
+            };
+            const mkSlot = i => {
+                const slot = document.createElement('div');
+                slot.dataset.slot = i;
+                slot.className = 'flex items-center justify-center rounded-2xl border-4 ' +
+                    (g6Slots[i] ? 'border-indigo-300 bg-white/60 ' : 'border-dashed border-indigo-300 bg-white ') +
+                    (g6Level === 1 ? 'w-24 h-24 md:w-28 md:h-28' : 'min-w-[10rem] h-16 md:h-20 px-1');
+                if (g6Slots[i]) slot.appendChild(g6Chip(g6Slots[i]));
+                slot.addEventListener('click', e => {
+                    if (e.target.closest('.g6-chip')) return;
+                    if (g6Sel && !g6Locked) g6Place(g6Sel, i);
+                });
+                return slot;
+            };
+
+            area.appendChild(mkSlot(0));
+            area.appendChild(mkText('is ' + s[2]));
+            area.appendChild(mkSlot(1));
+            area.appendChild(mkText('.'));
+
+            const pool = document.getElementById('g6-pool');
+            pool.innerHTML = '';
+            g6Pool.forEach(item => pool.appendChild(g6Chip(item)));
+        }
+
+        function g6Down(e, item, el) {
+            if (g6Locked) return;
+            e.preventDefault();
+            const sx = e.clientX, sy = e.clientY;
+            const rect = el.getBoundingClientRect();
+            const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
+            let ghost = null, moved = false;
+
+            function move(ev) {
+                if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+                    moved = true;
+                    ghost = el.cloneNode(true);
+                    ghost.style.cssText = `position:fixed;left:0;top:0;width:${rect.width}px;height:${rect.height}px;pointer-events:none;z-index:60;opacity:0.9;transform:scale(1.08);`;
+                    document.body.appendChild(ghost);
+                    el.style.opacity = '0.3';
+                }
+                if (moved) {
+                    ghost.style.left = (ev.clientX - offX) + 'px';
+                    ghost.style.top = (ev.clientY - offY) + 'px';
+                }
+            }
+
+            function up(ev) {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                window.removeEventListener('pointercancel', up);
+                if (ghost) ghost.remove();
+                if (moved) {
+                    el.style.opacity = '';
+                    const t = document.elementFromPoint(ev.clientX, ev.clientY);
+                    const slotEl = t && t.closest('[data-slot]');
+                    const poolEl = t && t.closest('#g6-pool');
+                    if (slotEl) g6Place(item, parseInt(slotEl.dataset.slot, 10));
+                    else if (poolEl) g6Place(item, 'pool');
+                    else g6Render();
+                } else {
+                    g6Tap(item);
+                }
+            }
+
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up);
+            window.addEventListener('pointercancel', up);
+        }
+
+        function g6Tap(item) {
+            if (g6Pool.includes(item)) {
+                g6Sel = (g6Sel === item) ? null : item;
+                g6Render();
+            } else {
+                g6Sel = null;
+                g6Place(item, 'pool');
+            }
+        }
+
+        function g6Place(item, target) {
+            if (g6Locked) return;
+            g6Pool = g6Pool.filter(i => i !== item);
+            g6Slots = g6Slots.map(s => (s === item ? null : s));
+            if (target === 'pool') {
+                g6Pool.push(item);
+            } else {
+                const old = g6Slots[target];
+                if (old) g6Pool.push(old);
+                g6Slots[target] = item;
+            }
+            g6Sel = null;
+            g6Render();
+            if (g6Slots[0] && g6Slots[1]) g6Check();
+        }
+
+        function g6Check() {
+            g6Locked = true;
+            const s = g6Set()[g6Index];
+            const ok = g6Slots[0].key === s[0] && g6Slots[1].key === s[1];
+            const area = document.getElementById('g6-sentence');
+            const fb = document.getElementById('g6-feedback');
+
+            if (ok) {
+                if (!g6HadError) g6Correct++;
+                g6UpdateStats();
+                area.className = area.className.replace('bg-indigo-50 border-indigo-200', 'bg-green-100 border-green-500');
+                fb.innerText = 'Correct! Great job! 🌟';
+                fb.className = 'text-lg font-black mt-3 h-7 text-green-600';
+                setTimeout(() => {
+                    area.className = area.className.replace('bg-green-100 border-green-500', 'bg-indigo-50 border-indigo-200');
+                    g6Index++;
+                    if (g6Index >= 10) {
+                        g6EndLevel();
+                    } else {
+                        loadG6Sentence();
+                    }
+                }, 1100);
+            } else {
+                if (!g6HadError) {
+                    g6HadError = true;
+                    g6Wrong++;
+                    g6UpdateStats();
+                }
+                area.className = area.className.replace('bg-indigo-50 border-indigo-200', 'bg-red-100 border-red-500');
+                area.classList.add('error-shake');
+                fb.innerText = 'Not quite! Think about the adjective and try again.';
+                fb.className = 'text-lg font-black mt-3 h-7 text-red-500';
+                setTimeout(() => {
+                    area.classList.remove('error-shake');
+                    area.className = area.className.replace('bg-red-100 border-red-500', 'bg-indigo-50 border-indigo-200');
+                    g6Pool = [g6Slots[0], g6Slots[1]].sort(() => Math.random() - 0.5);
+                    g6Slots = [null, null];
+                    g6Locked = false;
+                    fb.innerText = '';
+                    g6Render();
+                }, 1100);
+            }
+        }
+
+        function g6EndLevel() {
+            document.getElementById('g6-play').classList.add('hidden');
+            g6UpdateStats();
+            if (g6Level === 1) {
+                document.getElementById('g6-levelup').classList.remove('hidden');
+            } else {
+                document.getElementById('g6-final-text').innerText =
+                    `Correct sentences: ${g6Correct}/20 · Incorrect sentences: ${g6Wrong}`;
+                document.getElementById('g6-final').classList.remove('hidden');
+            }
+        }
+
+        const g4Questions = [
+            { q: "The giraffe is ____ than the monkey.", opts: ["shorter", "taller", "smaller"], ans: "taller" },
+            { q: "The monkey is ____ than the elephant.", opts: ["bigger", "heavier", "smaller"], ans: "smaller" },
+            { q: "The snake is ____ than the zebra.", opts: ["longer", "faster", "taller"], ans: "longer" },
+            { q: "The elephant is ____ than the monkey.", opts: ["smaller", "shorter", "bigger"], ans: "bigger" },
+            { q: "The zebra is ____ than the elephant.", opts: ["lighter", "heavier", "taller"], ans: "lighter" },
+            { q: "The camel is ____ than the monkey.", opts: ["shorter", "taller", "faster"], ans: "taller" },
+            { q: "The lion is ____ than the snake.", opts: ["weaker", "stronger", "smaller"], ans: "stronger" },
+            { q: "The kangaroo is ____ than the turtle.", opts: ["slower", "shorter", "faster"], ans: "faster" },
+            { q: "The crocodile is ____ than the monkey.", opts: ["more dangerous", "friendlier", "smaller"], ans: "more dangerous" },
+            { q: "The monkey is ____ at climbing than the elephant.", opts: ["worse", "better", "slower"], ans: "better" },
+            { q: "The snake is ____ at jumping than the kangaroo.", opts: ["better", "faster", "worse"], ans: "worse" },
+            { q: "The elephant is ____ than the giraffe.", opts: ["taller", "heavier", "smaller"], ans: "heavier" }
+        ];
+        // Adds the animal emoji after each animal name to help younger students
+        function g4Decorate(text) {
+            animalList.forEach(an => {
+                const w = an.name.toLowerCase();
+                text = text.replace(new RegExp('\\b' + w + '\\b', 'g'), w + ' ' + an.emoji);
+            });
+            return text;
+        }
+        let g4Index = 0;
+        let g4Mistakes = 0;
+
+        function initGame4() {
+            g4Index = 0;
+            g4Mistakes = 0;
+            document.getElementById('g4-mistakes').innerText = '0';
+            document.getElementById('g4-result').classList.add('hidden');
+            loadG4Question();
+            showView('game4-view');
+        }
+
+        function loadG4Question() {
+            if (g4Index >= g4Questions.length) {
+                document.getElementById('g4-result').classList.remove('hidden');
+                document.getElementById('g4-options').innerHTML = '';
+                document.getElementById('g4-sentence').innerText = "You finished all the sentences! Excellent!";
+                return;
+            }
+
+            const q = g4Questions[g4Index];
+            document.getElementById('g4-current').innerText = g4Index + 1;
+            document.getElementById('g4-sentence').innerHTML = g4Decorate(q.q).replace('____', `<span class="text-amber-500 underline font-black">____</span>`);
+            
+            const optionsContainer = document.getElementById('g4-options');
+            optionsContainer.innerHTML = '';
+
+            q.opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-white border-4 border-indigo-200 hover:border-indigo-500 text-indigo-950 font-black py-3.5 px-6 rounded-xl text-xl transition-all hover:-translate-y-0.5 shadow-sm';
+                btn.innerText = opt;
+                btn.onclick = () => checkG4Answer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkG4Answer(selected, btn) {
+            const correct = g4Questions[g4Index].ans;
+            
+            const buttons = document.getElementById('g4-options').querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            if (selected === correct) {
+                btn.className = 'bg-green-100 border-4 border-green-500 text-green-900 font-black py-3.5 px-6 rounded-xl text-xl shadow-md';
+                document.getElementById('g4-sentence').innerHTML = g4Decorate(g4Questions[g4Index].q).replace('____', `<span class="text-green-600 underline font-black">${selected}</span>`);
+                
+                setTimeout(() => {
+                    g4Index++;
+                    loadG4Question();
+                }, 1200);
+            } else {
+                btn.className = 'bg-red-100 border-4 border-red-500 text-red-900 font-black py-3.5 px-6 rounded-xl text-xl error-shake';
+                g4Mistakes++;
+                document.getElementById('g4-mistakes').innerText = g4Mistakes;
+                
+                setTimeout(() => {
+                    btn.className = 'bg-white border-4 border-indigo-200 hover:border-indigo-500 text-indigo-950 font-black py-3.5 px-6 rounded-xl text-xl';
+                    buttons.forEach(b => b.disabled = false);
+                }, 800);
+            }
+        }
+
+        const g5Sentences = [
+            { words: ["The", "African", "elephant", "is", "better", "at", "holding", "things", "than", "the", "Asian", "elephant."], target: "The African elephant is better at holding things than the Asian elephant." },
+            { words: ["The", "Asian", "elephant", "is", "worse", "at", "holding", "things", "than", "the", "African", "elephant."], target: "The Asian elephant is worse at holding things than the African elephant." },
+            { words: ["The", "Asian", "elephant", "is", "taller", "than", "the", "African", "elephant."], target: "The Asian elephant is taller than the African elephant." },
+            { words: ["The", "savannah", "is", "hotter", "than", "the", "jungle."], target: "The savannah is hotter than the jungle." },
+            { words: ["The", "jungle", "is", "rainier", "than", "the", "savannah."], target: "The jungle is rainier than the savannah." },
+            { words: ["The", "savannah", "is", "sunnier", "than", "the", "jungle."], target: "The savannah is sunnier than the jungle." }
+        ];
+        let g5Index = 0;
+        let g5Mistakes = 0;
+        let g5SelectedWords = [];
+        let g5AvailableWords = [];
+
+        function initGame5() {
+            g5Index = 0;
+            g5Mistakes = 0;
+            document.getElementById('g5-mistakes').innerText = '0';
+            document.getElementById('g5-result').classList.add('hidden');
+            document.querySelector('#game5-view .flex.gap-4').classList.remove('hidden');
+            loadG5Sentence();
+            showView('game5-view');
+        }
+
+        function loadG5Sentence() {
+            if (g5Index >= g5Sentences.length) {
+                document.getElementById('g5-result').classList.remove('hidden');
+                document.getElementById('g5-target-area').innerHTML = '';
+                document.getElementById('g5-source-area').innerHTML = '';
+                document.querySelector('#game5-view .flex.gap-4').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('g5-current').innerText = g5Index + 1;
+            g5SelectedWords = [];
+            g5AvailableWords = g5Sentences[g5Index].words.map((w, i) => ({ id: i, text: w })).sort(() => Math.random() - 0.5);
+            renderG5Words();
+        }
+
+        function renderG5Words() {
+            const targetArea = document.getElementById('g5-target-area');
+            const sourceArea = document.getElementById('g5-source-area');
+            
+            targetArea.innerHTML = '';
+            sourceArea.innerHTML = '';
+
+            g5SelectedWords.forEach((wordObj, i) => {
+                const span = document.createElement('span');
+                span.className = 'word-piece bg-indigo-600 text-white font-black py-2 px-3.5 rounded-xl shadow-md text-base md:text-lg';
+                span.innerText = wordObj.text;
+                span.onclick = () => removeWordFromSentence(i);
+                targetArea.appendChild(span);
+            });
+
+            g5AvailableWords.forEach((wordObj, i) => {
+                const span = document.createElement('span');
+                span.className = 'word-piece bg-white border-2 border-blue-300 text-blue-900 font-black py-2 px-3.5 rounded-xl shadow-sm text-base md:text-lg hover:bg-blue-100';
+                span.innerText = wordObj.text;
+                span.onclick = () => addWordToSentence(i);
+                sourceArea.appendChild(span);
+            });
+        }
+
+        function addWordToSentence(index) {
+            const word = g5AvailableWords.splice(index, 1)[0];
+            g5SelectedWords.push(word);
+            renderG5Words();
+        }
+
+        function removeWordFromSentence(index) {
+            const word = g5SelectedWords.splice(index, 1)[0];
+            g5AvailableWords.push(word);
+            renderG5Words();
+        }
+
+        function resetG5Words() {
+            g5AvailableWords = g5AvailableWords.concat(g5SelectedWords);
+            g5SelectedWords = [];
+            renderG5Words();
+        }
+
+        function checkG5Answer() {
+            if (g5AvailableWords.length > 0) {
+                showAlert("Sentence Incomplete", "Please use all words to form the complete textbook sentence!");
+                return;
+            }
+
+            const userSentence = g5SelectedWords.map(w => w.text).join(" ");
+            const targetSentence = g5Sentences[g5Index].target;
+
+            if (userSentence === targetSentence) {
+                document.getElementById('g5-target-area').className = 'w-full min-h-[6rem] bg-green-100 border-4 border-green-500 rounded-2xl mb-4 p-4 flex flex-wrap content-start items-center gap-2';
+                setTimeout(() => {
+                    document.getElementById('g5-target-area').className = 'w-full min-h-[6rem] bg-gray-50 border-4 border-dashed border-gray-300 rounded-2xl mb-4 p-4 flex flex-wrap content-start items-center gap-2';
+                    g5Index++;
+                    loadG5Sentence();
+                }, 1000);
+            } else {
+                g5Mistakes++;
+                document.getElementById('g5-mistakes').innerText = g5Mistakes;
+                document.getElementById('g5-target-area').className = 'w-full min-h-[6rem] bg-red-100 border-4 border-red-500 rounded-2xl mb-4 p-4 flex flex-wrap content-start items-center gap-2 error-shake';
+                setTimeout(() => {
+                    document.getElementById('g5-target-area').className = 'w-full min-h-[6rem] bg-gray-50 border-4 border-dashed border-gray-300 rounded-2xl mb-4 p-4 flex flex-wrap content-start items-center gap-2';
+                    resetG5Words();
+                }, 800);
+            }
+        }
+    </script>
+</body>
+</html>

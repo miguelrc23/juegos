@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Français pour Tous! - Juego Educativo</title>
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+        }
+        
+        .animate-bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .falling-item {
+            position: absolute;
+            transition: top 0.05s linear;
+            cursor: pointer;
+        }
+
+        /* Estilos personalizados para scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Clase especial para el título tricolor con borde */
+        .title-french {
+            background: linear-gradient(90deg, #0055A4 30%, #3a3a3a 50%, #EF4135 70%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 4px 0px rgba(0,0,0,0.2));
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen selection:bg-indigo-100 overflow-hidden">
+
+    <div id="app" class="w-full h-screen flex flex-col">
+        <!-- El contenido se renderizará aquí dinámicamente -->
+    </div>
+
+    <script>
+        // --- DATOS DEL JUEGO ---
+        const PRONOUNS = [
+            { fr: 'Je', es: 'Yo' }, { fr: 'Tu', es: 'Tú' }, { fr: 'Il', es: 'Él' },
+            { fr: 'Elle', es: 'Ella' }, { fr: 'Nous', es: 'Nosotros' }, { fr: 'Vous', es: 'Vosotros' },
+            { fr: 'Ils', es: 'Ellos' }, { fr: 'Elles', es: 'Ellas' }
+        ];
+
+        // Se usa una clase CSS para resaltar el verbo: text-indigo-600 border-b-4 border-indigo-300
+        const H_CLASS = "text-indigo-600 border-b-4 border-indigo-300 px-1";
+
+        const SORTER_POOL = [
+            { text: `Je <span class="${H_CLASS}">suis</span> content`, translation: "Yo estoy contento", verb: "être", pronoun: "Je" },
+            { text: `Tu <span class="${H_CLASS}">es</span> mon ami`, translation: "Tú eres mi amigo", verb: "être", pronoun: "Tu" },
+            { text: `Il <span class="${H_CLASS}">est</span> petit`, translation: "Él es pequeño", verb: "être", pronoun: "Il" },
+            { text: `Elle <span class="${H_CLASS}">est</span> belle`, translation: "Ella es guapa", verb: "être", pronoun: "Elle" },
+            { text: `Nous <span class="${H_CLASS}">sommes</span> ici`, translation: "Nosotros estamos aquí", verb: "être", pronoun: "Nous" },
+            { text: `Vous <span class="${H_CLASS}">êtes</span> forts`, translation: "Vosotros sois fuertes", verb: "être", pronoun: "Vous" },
+            { text: `Ils <span class="${H_CLASS}">sont</span> partis`, translation: "Ellos se han ido", verb: "être", pronoun: "Ils" },
+            { text: `Elles <span class="${H_CLASS}">sont</span> prêtes`, translation: "Ellas están listas", verb: "être", pronoun: "Elles" },
+            { text: `Je <span class="${H_CLASS}">suis</span> fatigué`, translation: "Yo estoy cansado", verb: "être", pronoun: "Je" },
+            { text: `Tu <span class="${H_CLASS}">es</span> en retard`, translation: "Tú llegas tarde (estás atrasado)", verb: "être", pronoun: "Tu" },
+            { text: `J'<span class="${H_CLASS}">ai</span> un chien`, translation: "Yo tengo un perro", verb: "avoir", pronoun: "J'" },
+            { text: `Tu <span class="${H_CLASS}">as</span> un chat`, translation: "Tú tienes un gato", verb: "avoir", pronoun: "Tu" },
+            { text: `Il <span class="${H_CLASS}">a</span> faim`, translation: "Él tiene hambre", verb: "avoir", pronoun: "Il" },
+            { text: `Nous <span class="${H_CLASS}">avons</span> peur`, translation: "Nosotros tenemos miedo", verb: "avoir", pronoun: "Nous" },
+            { text: `Vous <span class="${H_CLASS}">avez</span> chaud`, translation: "Vosotros tenéis calor", verb: "avoir", pronoun: "Vous" },
+            { text: `Ils <span class="${H_CLASS}">ont</span> froid`, translation: "Ellos tienen frío", verb: "avoir", pronoun: "Ils" },
+            { text: `J'<span class="${H_CLASS}">ai</span> 10 ans`, translation: "Yo tengo 10 años", verb: "avoir", pronoun: "J'" },
+            { text: `Tu <span class="${H_CLASS}">as</span> raison`, translation: "Tú tienes razón", verb: "avoir", pronoun: "Tu" },
+            { text: `On <span class="${H_CLASS}">a</span> faim`, translation: "Tenemos hambre", verb: "avoir", pronoun: "On" },
+            { text: `Tout <span class="${H_CLASS}">est</span> calme`, translation: "Todo está tranquilo", verb: "être", pronoun: "Tout" }
+        ];
+
+        const SENTENCES_POOL = [
+            { fr: "Je ___ content.", correct: "suis", options: ["suis", "ai"], translation: "Yo estoy contento." },
+            { fr: "Tu ___ fort.", correct: "es", options: ["es", "as"], translation: "Tú eres fuerte." },
+            { fr: "Il ___ petit.", correct: "est", options: ["est", "a"], translation: "Él es pequeño." },
+            { fr: "Nous ___ ici.", correct: "sommes", options: ["sommes", "avons"], translation: "Nosotros estamos aquí." },
+            { fr: "Vous ___ gentils.", correct: "êtes", options: ["êtes", "avez"], translation: "Vosotros sois amables." },
+            { fr: "Ils ___ tristes.", correct: "sont", options: ["sont", "ont"], translation: "Ellos están tristes." },
+            { fr: "J'___ un chien.", correct: "ai", options: ["suis", "ai"], translation: "Tengo un perro." },
+            { fr: "Tu ___ un chat.", correct: "as", options: ["es", "as"], translation: "Tienes un gato." },
+            { fr: "Il ___ faim.", correct: "a", options: ["est", "a"], translation: "Él tiene hambre." },
+            { fr: "Nous ___ un problème.", correct: "avons", options: ["sommes", "avons"], translation: "Tenemos un problema." },
+            { fr: "Vous ___ de la chance.", correct: "avez", options: ["êtes", "avez"], translation: "Tenéis suerte." },
+            { fr: "Ils ___ peur.", correct: "ont", options: ["sont", "ont"], translation: "Ellos tienen miedo." }
+        ];
+
+        const WRITING_POOL = [
+            { subject: "Je", verb: "être", answer: "suis", hint: "Yo soy feliz" },
+            { subject: "Tu", verb: "être", answer: "es", hint: "Tú eres alto" },
+            { subject: "Il", verb: "être", answer: "est", hint: "Él es rápido" },
+            { subject: "Nous", verb: "être", answer: "sommes", hint: "Nosotros somos amigos" },
+            { subject: "Vous", verb: "être", answer: "êtes", hint: "Vosotros sois fuertes" },
+            { subject: "Ils", verb: "être", answer: "sont", hint: "Ellos son pequeños" },
+            { subject: "J'", verb: "avoir", answer: "ai", hint: "Yo tengo frío" },
+            { subject: "Tu", verb: "avoir", answer: "as", hint: "Tú tienes calor" },
+            { subject: "Il", verb: "avoir", answer: "a", hint: "Él tiene hambre" },
+            { subject: "Nous", verb: "avoir", answer: "avons", hint: "Nosotros tenemos miedo" },
+            { subject: "Vous", verb: "avoir", answer: "avez", hint: "Vosotros tenéis sueño" },
+            { subject: "Ils", verb: "avoir", answer: "ont", hint: "Ellos tienen razón" }
+        ];
+
+        // --- ESTADO GLOBAL ---
+        let state = {
+            screen: 'menu',
+            score: 0,
+            lives: 3,
+            gameActive: false,
+            items: [],
+            target: null,
+            currentIndex: 0,
+            questions: [],
+            feedback: null,
+            inputValue: ''
+        };
+
+        let loops = {
+            spawn: null,
+            move: null,
+            timer: null
+        };
+
+        // --- FUNCIONES DE RENDERIZADO ---
+
+        function renderApp() {
+            const app = document.getElementById('app');
+            // Solo limpiamos todo si cambiamos de pantalla completa (no en el bucle del juego de lluvia)
+            // Para el juego de lluvia, manejaremos la UI separada del bucle de items
+            if (state.screen === 'rain' && document.getElementById('rain-area')) {
+                 // Si ya estamos en el juego de lluvia, no redibujamos todo el app, 
+                 // solo actualizamos UI si es necesario. Pero para simplificar, 
+                 // el renderRainGame solo crea la estructura estática.
+                 return; 
+            }
+
+            app.innerHTML = '';
+
+            switch(state.screen) {
+                case 'menu':
+                    app.innerHTML = renderMenu();
+                    break;
+                case 'rain':
+                    app.innerHTML = renderRainGame();
+                    initRainGame();
+                    break;
+                case 'sorter':
+                    app.innerHTML = renderSorterGame();
+                    break;
+                case 'sentences':
+                    app.innerHTML = renderQuizGame();
+                    break;
+                case 'writing':
+                    app.innerHTML = renderWritingGame();
+                    setTimeout(() => {
+                        const input = document.getElementById('writing-input');
+                        if(input && !input.disabled) input.focus();
+                    }, 50);
+                    break;
+                case 'leaderboard':
+                    app.innerHTML = renderLeaderboard();
+                    break;
+                case 'result':
+                    app.innerHTML = renderSimpleResult();
+                    break;
+            }
+            lucide.createIcons();
+        }
+
+        // --- MENU ---
+        function renderMenu() {
+            return `
+                <div class="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100 p-4 space-y-8 overflow-y-auto">
+                    <div class="text-center space-y-4 mb-4 mt-8">
+                        <h1 class="title-french text-5xl md:text-7xl font-black tracking-tight transform -rotate-2 hover:rotate-0 hover:scale-105 transition-all duration-300 cursor-default p-2">
+                            🇫🇷 Le Français <br class="md:hidden" /> pour Tous! 🇫🇷
+                        </h1>
+                        <p class="text-xl md:text-2xl text-indigo-500 font-bold bg-white/70 px-6 py-2 rounded-full inline-block shadow-sm">
+                            ¡Aprender es divertido!
+                        </p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6 w-full max-w-4xl pb-10">
+                        ${renderMenuCard('rain', 'Lluvia de Pronombres', 'Competitivo • Ranking', 'cloud-rain', 'sky', 'Empareja rápido')}
+                        ${renderMenuCard('sorter', 'Être vs Avoir', 'Práctica • 20 Oraciones', 'zap', 'indigo', 'Clasificación')}
+                        ${renderMenuCard('sentences', 'Constructor', 'Práctica • 20 Preguntas', 'book-open', 'purple', 'Elige la opción')}
+                        ${renderMenuCard('writing', 'El Escritor', 'Práctica • 20 Preguntas', 'keyboard', 'orange', 'Escribe el verbo', true)}
+                    </div>
+                    
+                    <button onclick="showLeaderboard('rain')" class="fixed bottom-4 right-4 md:static md:mb-8 flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-bold bg-white px-6 py-3 rounded-full hover:bg-gray-50 transition shadow-lg border-2 border-indigo-100 z-50">
+                        <i data-lucide="trophy" class="w-5 h-5 text-yellow-500"></i> Ver Ranking General
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderMenuCard(gameId, title, subtitle, icon, color, desc, isHard = false) {
+            const colors = {
+                sky: 'bg-sky-100 text-sky-600 border-sky-400',
+                indigo: 'bg-indigo-100 text-indigo-600 border-indigo-400',
+                purple: 'bg-purple-100 text-purple-600 border-purple-400',
+                orange: 'bg-orange-100 text-orange-600 border-orange-400'
+            };
+            
+            return `
+                <div onclick="startGame('${gameId}')" class="bg-white p-6 rounded-3xl shadow-xl cursor-pointer hover:shadow-2xl transition transform hover:-translate-y-2 border-b-8 ${colors[color].split(' ')[2]} flex flex-col items-center text-center gap-4 group relative overflow-hidden">
+                    ${isHard ? '<div class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">¡DIFÍCIL!</div>' : ''}
+                    <div class="${colors[color].split(' ')[0]} p-6 rounded-full group-hover:scale-110 transition duration-300">
+                        <i data-lucide="${icon}" class="w-12 h-12 ${colors[color].split(' ')[1]}"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-black text-gray-800 group-hover:text-indigo-600 transition-colors">${title}</h3>
+                        <p class="${colors[color].split(' ')[1]} font-bold text-sm uppercase tracking-wide mt-1">${subtitle}</p>
+                        <p class="text-gray-400 text-sm mt-2">${desc}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- JUEGO 1: LLUVIA ---
+        function initRainGame() {
+            if (loops.spawn) clearInterval(loops.spawn);
+            if (loops.move) clearInterval(loops.move);
+            
+            state.gameActive = true;
+            state.score = 0;
+            state.lives = 3;
+            state.items = [];
+            state.target = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+            
+            updateRainUI();
+
+            loops.spawn = setInterval(() => {
+                if (!state.gameActive) return;
+                const randomPronoun = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+                const item = {
+                    id: Date.now() + Math.random(), // Unique ID
+                    fr: randomPronoun.fr,
+                    x: Math.random() * 80 + 10,
+                    y: -15
+                };
+                state.items.push(item);
+                
+                // Nota: renderRainItems se llama en el bucle de movimiento para actualizar posiciones
+            }, 1500);
+
+            loops.move = setInterval(() => {
+                if (!state.gameActive) return;
+                
+                let livesLost = false;
+
+                // Mover items
+                state.items.forEach(item => item.y += 0.6); // Velocidad ligeramente reducida para mejor control
+                
+                // Detectar si tocan suelo
+                const keptItems = [];
+                state.items.forEach(item => {
+                    if (item.y <= 90) { // 90% es aprox el suelo
+                        keptItems.push(item);
+                    } else {
+                        // Toca suelo
+                        if (item.fr === state.target.fr) {
+                            // Era la correcta y se cayó -> Pierde vida
+                            state.lives--;
+                            livesLost = true;
+                        }
+                        // Si era incorrecta y cae, no pasa nada
+                    }
+                });
+                state.items = keptItems;
+
+                if (livesLost) {
+                    updateRainUI();
+                    if (state.lives <= 0) {
+                        endGame(true);
+                        return; 
+                    }
+                }
+                
+                renderRainItems();
+            }, 30);
+        }
+
+        function renderRainGame() {
+            return `
+                <div class="min-h-screen bg-sky-100 relative overflow-hidden flex flex-col h-full">
+                    <!-- HUD -->
+                    <div class="bg-white/80 backdrop-blur p-4 shadow-md flex justify-between items-center z-10">
+                        <button onclick="goToMenu()" class="text-sm font-bold bg-blue-500 text-white px-3 py-1 rounded-lg">Menú</button>
+                        <h2 class="text-xl font-bold text-sky-700 flex gap-2"><i data-lucide="cloud-rain"></i> Lluvia</h2>
+                        <div class="flex gap-4 text-lg font-bold">
+                            <span class="text-blue-600">Pts: <span id="rain-score">${state.score}</span></span>
+                            <span class="text-red-500">Vida: <span id="rain-lives">${"❤️".repeat(state.lives)}</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Target -->
+                    <div class="flex justify-center mt-4">
+                        <div class="bg-white border-4 border-sky-400 rounded-full px-8 py-4 shadow-xl z-10 animate-pulse">
+                           <span class="text-gray-500 text-sm block text-center uppercase tracking-wider">Busca:</span>
+                           <span id="rain-target" class="text-4xl font-black text-gray-800">${state.target ? state.target.es : '...'}</span>
+                        </div>
+                    </div>
+
+                    <!-- Game Area -->
+                    <div id="rain-area" class="flex-1 relative w-full h-full overflow-hidden">
+                        <!-- Items rendered by JS -->
+                    </div>
+                    
+                    <!-- Ground -->
+                    <div class="h-12 bg-green-500 w-full z-10 border-t-4 border-green-700 absolute bottom-0"></div>
+                </div>
+            `;
+        }
+
+        // Nueva función optimizada para no borrar y crear DOM constantemente
+        function renderRainItems() {
+            const area = document.getElementById('rain-area');
+            if(!area) return;
+
+            // 1. Crear o actualizar elementos
+            state.items.forEach(item => {
+                let el = document.getElementById(`rain-item-${item.id}`);
+                if (!el) {
+                    // Crear nuevo elemento solo si no existe
+                    el = document.createElement('div');
+                    el.id = `rain-item-${item.id}`;
+                    el.className = 'absolute transform -translate-x-1/2 hover:scale-110 active:scale-95 transition-transform cursor-pointer';
+                    el.style.left = `${item.x}%`;
+                    // Añadir evento click directo al elemento para asegurar que funciona
+                    el.onclick = () => handleRainClick(item.id, item.fr);
+                    el.innerHTML = `
+                        <div class="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center shadow-lg border-b-4 border-blue-700 opacity-90 pointer-events-none">
+                            <span class="text-white font-bold text-xl drop-shadow-md select-none">${item.fr}</span>
+                            <div class="absolute top-3 left-3 w-6 h-3 bg-white/40 rounded-full transform -rotate-45"></div>
+                        </div>
+                    `;
+                    area.appendChild(el);
+                }
+                // Actualizar posición
+                el.style.top = `${item.y}%`;
+            });
+
+            // 2. Limpiar elementos que ya no existen en el estado
+            const currentIds = state.items.map(i => `rain-item-${i.id}`);
+            Array.from(area.children).forEach(child => {
+                if (!currentIds.includes(child.id)) {
+                    child.remove();
+                }
+            });
+        }
+
+        function updateRainUI() {
+            const scoreEl = document.getElementById('rain-score');
+            const livesEl = document.getElementById('rain-lives');
+            const targetEl = document.getElementById('rain-target');
+            if(scoreEl) scoreEl.innerText = state.score;
+            if(livesEl) livesEl.innerText = "❤️".repeat(Math.max(0, state.lives));
+            if(targetEl) targetEl.innerText = state.target.es;
+        }
+
+        function handleRainClick(id, text) {
+            const itemIndex = state.items.findIndex(i => i.id === id);
+            if (itemIndex === -1) return;
+
+            // Prevenir doble click si ya se está procesando (aunque splice lo evita)
+            
+            if (text === state.target.fr) {
+                // Correcto
+                state.score += 10;
+                state.target = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+                state.items.splice(itemIndex, 1);
+                
+                // Eliminar del DOM inmediatamente para feedback visual instantáneo
+                const el = document.getElementById(`rain-item-${id}`);
+                if(el) el.remove();
+
+                updateRainUI();
+            } else {
+                // Incorrecto
+                state.lives--;
+                state.items.splice(itemIndex, 1);
+                
+                const el = document.getElementById(`rain-item-${id}`);
+                if(el) el.remove();
+
+                updateRainUI();
+                if (state.lives <= 0) {
+                    endGame(true);
+                }
+            }
+        }
+
+        // --- JUEGO 2: CLASIFICADOR ---
+        function renderSorterGame() {
+            const q = state.questions[state.currentIndex];
+            const isCorrect = state.feedback === 'correct';
+            const isWrong = state.feedback === 'wrong';
+            
+            let bgClass = 'bg-indigo-50';
+            if(isCorrect) bgClass = 'bg-green-100';
+            if(isWrong) bgClass = 'bg-red-100';
+
+            return `
+                <div class="min-h-screen p-4 flex flex-col items-center transition-colors duration-300 ${bgClass}">
+                    <div class="w-full max-w-4xl flex justify-between items-center mb-8">
+                        <button onclick="goToMenu()" class="font-bold py-2 px-4 rounded-xl shadow bg-blue-500 text-white border-b-4 border-blue-700">Menú</button>
+                        <h2 class="text-xl font-bold text-indigo-700 flex gap-2"><i data-lucide="zap"></i> Être vs Avoir</h2>
+                        <div class="flex gap-4">
+                           <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-blue-600 flex gap-2">
+                             <i data-lucide="star" class="w-5 h-5"></i> ${state.score}
+                           </div>
+                           <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-gray-500">${state.currentIndex + 1} / 20</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center w-full max-w-md mt-10">
+                         <div class="mb-12 transform scale-110">
+                           <div class="bg-white border-4 ${isCorrect ? 'border-green-400' : isWrong ? 'border-red-400' : 'border-indigo-200'} rounded-2xl px-8 py-8 shadow-xl text-center min-w-[280px] transition-all">
+                              <h2 class="text-3xl font-extrabold text-gray-800 mb-2 leading-tight">
+                                 ${q.text}
+                              </h2>
+                              <p class="text-gray-500 text-lg font-medium">${q.translation}</p>
+                              ${isWrong ? `<p class="text-red-500 font-bold mt-2 animate-bounce">¡Es ${q.verb.toUpperCase()}!</p>` : ''}
+                           </div>
+                         </div>
+
+                         <div class="grid grid-cols-2 gap-6 w-full">
+                           <button onclick="handleSorterChoice('être')" ${state.feedback ? 'disabled' : ''} class="h-40 rounded-3xl bg-blue-500 hover:bg-blue-600 border-b-8 border-blue-700 text-white text-3xl font-bold shadow-xl transition active:border-b-0 active:translate-y-2 flex flex-col items-center justify-center gap-2 disabled:opacity-50">
+                             ÊTRE
+                             <span class="text-sm font-normal opacity-90 block">(Ser/Estar)</span>
+                           </button>
+                           <button onclick="handleSorterChoice('avoir')" ${state.feedback ? 'disabled' : ''} class="h-40 rounded-3xl bg-pink-500 hover:bg-pink-600 border-b-8 border-pink-700 text-white text-3xl font-bold shadow-xl transition active:border-b-0 active:translate-y-2 flex flex-col items-center justify-center gap-2 disabled:opacity-50">
+                             AVOIR
+                             <span class="text-sm font-normal opacity-90 block">(Tener/Haber)</span>
+                           </button>
+                         </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSorterChoice(verb) {
+            if(state.feedback) return;
+            const q = state.questions[state.currentIndex];
+            const correct = q.verb === verb;
+            
+            if(correct) {
+                state.score += 10;
+                state.feedback = 'correct';
+            } else {
+                state.feedback = 'wrong';
+            }
+            
+            renderApp();
+
+            setTimeout(() => {
+                state.feedback = null;
+                if(state.currentIndex + 1 < 20) {
+                    state.currentIndex++;
+                    renderApp();
+                } else {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        // --- JUEGO 3: CONSTRUCTOR ---
+        function renderQuizGame() {
+            const q = state.questions[state.currentIndex];
+            const isCorrect = state.feedback === 'correct';
+            
+            return `
+                <div class="min-h-screen bg-purple-50 p-4 flex flex-col items-center">
+                    <div class="w-full max-w-4xl flex justify-between items-center mb-8">
+                        <button onclick="goToMenu()" class="font-bold py-2 px-4 rounded-xl shadow bg-blue-500 text-white border-b-4 border-blue-700">Menú</button>
+                        <h2 class="text-xl font-bold text-purple-700 flex gap-2"><i data-lucide="book-open"></i> Constructor</h2>
+                        <div class="flex gap-4">
+                            <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-purple-600">Pts: ${state.score}</div>
+                            <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-gray-500">${state.currentIndex + 1} / 20</div>
+                        </div>
+                    </div>
+
+                    <div class="w-full max-w-2xl mt-8">
+                        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 min-h-[200px] flex flex-col items-center justify-center text-center relative overflow-hidden">
+                            <h3 class="text-4xl font-bold text-gray-800 mb-4 leading-relaxed">
+                                ${q.fr.split('___').map((part, i) => `
+                                    <span>${part}</span>
+                                    ${i === 0 ? `<span class="inline-block w-24 border-b-4 mx-2 text-center ${state.feedback ? (isCorrect ? 'border-green-500 text-green-600' : 'border-red-500 text-red-600') : 'border-gray-300 text-purple-600'}">${state.feedback ? q.correct : '?'}</span>` : ''}
+                                `).join('')}
+                            </h3>
+                            <p class="text-gray-500 italic mt-2">"${q.translation}"</p>
+                        </div>
+
+                        ${!state.feedback ? `
+                            <div class="grid grid-cols-2 gap-6">
+                                ${q.options.map(opt => `
+                                    <button onclick="handleQuizAnswer('${opt}')" class="font-bold py-6 px-6 rounded-2xl shadow-lg transform transition hover:scale-105 active:scale-95 text-2xl bg-purple-500 hover:bg-purple-600 text-white border-b-4 border-purple-700">
+                                        ${opt}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div class="p-6 rounded-2xl ${isCorrect ? 'bg-green-100 border-2 border-green-500' : 'bg-red-100 border-2 border-red-500'}">
+                                <button onclick="nextQuizQuestion()" class="w-full font-bold py-3 px-6 rounded-2xl shadow-lg transform transition active:scale-95 flex items-center justify-center gap-2 ${isCorrect ? 'bg-green-500 hover:bg-green-600 border-green-700' : 'bg-blue-500 hover:bg-blue-600 border-blue-700'} text-white border-b-4">
+                                    ${state.currentIndex + 1 < 20 ? 'Siguiente Pregunta' : 'Ver Resultados'}
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleQuizAnswer(ans) {
+            const q = state.questions[state.currentIndex];
+            const correct = ans === q.correct;
+            state.feedback = correct ? 'correct' : 'wrong';
+            if(correct) state.score += 20;
+            renderApp();
+        }
+
+        function nextQuizQuestion() {
+            state.feedback = null;
+            if(state.currentIndex + 1 < 20) {
+                state.currentIndex++;
+                renderApp();
+            } else {
+                endGame(false);
+            }
+        }
+
+        // --- JUEGO 4: ESCRITOR ---
+        function renderWritingGame() {
+            const q = state.questions[state.currentIndex];
+            const isCorrect = state.feedback === 'correct';
+            const isWrong = state.feedback === 'wrong';
+
+            return `
+                <div class="min-h-screen bg-orange-50 p-4 flex flex-col items-center">
+                    <div class="w-full max-w-4xl flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                        <div class="flex gap-2 self-start md:self-center">
+                           <button onclick="goToMenu()" class="font-bold py-2 px-4 rounded-xl shadow bg-blue-500 text-white border-b-4 border-blue-700 flex items-center gap-2"><i data-lucide="home" class="w-4 h-4"></i> Menú</button>
+                           <button onclick="startGame('writing')" class="font-bold py-2 px-4 rounded-xl shadow bg-yellow-400 text-yellow-900 border-b-4 border-yellow-600 flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reiniciar</button>
+                        </div>
+
+                        <h2 class="text-xl font-bold text-orange-700 flex gap-2"><i data-lucide="keyboard"></i> El Escritor</h2>
+                        
+                        <div class="flex gap-4 self-end md:self-center">
+                           <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-orange-600">Pts: ${state.score}</div>
+                           <div class="bg-white px-4 py-2 rounded-lg shadow font-bold text-gray-500">${state.currentIndex + 1} / 20</div>
+                        </div>
+                    </div>
+
+                    <div class="w-full max-w-lg mt-10">
+                        <div class="bg-white rounded-2xl shadow-xl p-8 text-center relative">
+                          
+                          <p class="text-gray-500 mb-2 font-medium">Escribe la forma correcta del verbo:</p>
+                          <div class="text-4xl font-bold text-gray-800 mb-6 flex items-center justify-center gap-3 flex-wrap">
+                            <span>${q.subject}</span>
+                            <span class="w-32 border-b-4 border-gray-300 text-blue-600 inline-block">
+                               ${state.feedback === 'correct' ? q.answer : state.feedback === 'wrong' ? `<span class="text-red-500 line-through text-2xl">${state.inputValue}</span>` : state.inputValue}
+                            </span>
+                            <span class="text-gray-400 text-2xl">(${q.verb})</span>
+                          </div>
+
+                          ${isWrong ? `<p class="text-red-500 font-bold mb-4 animate-bounce">¡Casi! Era: "${q.answer}"</p>` : ''}
+                          ${isCorrect ? `<p class="text-green-500 font-bold mb-4 animate-bounce">¡Muy bien! / Très bien!</p>` : ''}
+
+                          <form onsubmit="handleWritingSubmit(event)">
+                            <input 
+                              id="writing-input"
+                              type="text" 
+                              value="${state.inputValue}"
+                              oninput="handleWritingInput(this.value)"
+                              class="w-full p-4 text-center text-2xl border-2 border-orange-200 rounded-xl focus:border-orange-500 focus:outline-none mb-4"
+                              placeholder="..."
+                              autocomplete="off"
+                              ${state.feedback ? 'disabled' : ''}
+                            />
+                            <button id="writing-submit-btn" type="submit" ${!state.inputValue || state.feedback ? 'disabled' : ''} class="w-full font-bold py-3 px-6 rounded-2xl shadow-lg bg-orange-500 hover:bg-orange-600 text-white border-b-4 border-orange-700 disabled:opacity-50">
+                              Comprobar
+                            </button>
+                          </form>
+                          
+                          <p class="mt-6 text-sm text-gray-400">Pista: ${q.hint}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function handleWritingInput(val) {
+            state.inputValue = val;
+            const btn = document.getElementById('writing-submit-btn');
+            if (btn) {
+                btn.disabled = !val.trim();
+            }
+        }
+
+        function handleWritingSubmit(e) {
+            e.preventDefault();
+            if(state.feedback) return;
+            
+            const q = state.questions[state.currentIndex];
+            const val = state.inputValue.trim().toLowerCase();
+            const correct = val === q.answer;
+
+            state.feedback = correct ? 'correct' : 'wrong';
+            if(correct) state.score += 50;
+            
+            renderApp();
+
+            setTimeout(() => {
+                state.feedback = null;
+                state.inputValue = '';
+                if(state.currentIndex + 1 < 20) {
+                    state.currentIndex++;
+                    renderApp();
+                } else {
+                    endGame(false);
+                }
+            }, 1500);
+        }
+
+        // --- SISTEMA ---
+
+        function startGame(gameId) {
+            state.screen = gameId;
+            state.score = 0;
+            state.currentIndex = 0;
+            state.feedback = null;
+            state.inputValue = '';
+            
+            // Randomizar preguntas
+            if(gameId === 'sorter') {
+                state.questions = [...SORTER_POOL].sort(() => 0.5 - Math.random()).slice(0, 20);
+            } else if(gameId === 'sentences') {
+                state.questions = [...SENTENCES_POOL].sort(() => 0.5 - Math.random()).slice(0, 20);
+            } else if(gameId === 'writing') {
+                state.questions = [...WRITING_POOL].sort(() => 0.5 - Math.random()).slice(0, 20);
+            }
+
+            renderApp();
+        }
+
+        function goToMenu() {
+            // Limpiar loops
+            if(loops.spawn) clearInterval(loops.spawn);
+            if(loops.move) clearInterval(loops.move);
+            state.screen = 'menu';
+            renderApp();
+        }
+
+        function endGame(isRanked) {
+            // Limpiar loops
+            if(loops.spawn) clearInterval(loops.spawn);
+            if(loops.move) clearInterval(loops.move);
+            
+            if(isRanked) {
+                state.screen = 'leaderboard';
+            } else {
+                state.screen = 'result';
+            }
+            renderApp();
+        }
+
+        // --- PANTALLAS FINALES ---
+        function renderSimpleResult() {
+            let color = 'purple';
+            if(state.screen === 'writing') color = 'orange'; // Fallback logic as previous screen is lost in state simple switch, assume user remembers or basic default. Actually we can check state.questions content but simplicity is fine.
+            // Improve: Store last game color
+            
+            return `
+                <div class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+                    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 text-center relative overflow-hidden">
+                      <div class="absolute top-0 left-0 w-full h-2 bg-blue-500"></div>
+                      <div class="mb-6 mt-4">
+                        <div class="flex justify-center mb-4"><i data-lucide="star" class="w-20 h-20 text-blue-500 animate-spin-slow"></i></div>
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">¡Entrenamiento Finalizado!</h2>
+                        <p class="text-gray-500">Aquí tienes tu resultado de hoy:</p>
+                      </div>
+
+                      <div class="bg-gray-50 rounded-xl p-6 mb-8 border border-gray-200">
+                        <p class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1">Puntuación Final</p>
+                        <p class="text-5xl font-black text-blue-600">${state.score}</p>
+                        <div class="mt-2 text-sm text-gray-500">Has completado las 20 frases.</div>
+                      </div>
+                      
+                      <button onclick="goToMenu()" class="w-full font-bold py-3 px-6 rounded-2xl shadow-lg bg-blue-500 hover:bg-blue-600 text-white border-b-4 border-blue-700">Volver al Menú</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLeaderboard() {
+            // Cargar scores
+            const saved = localStorage.getItem('aventure_fr_scores');
+            let scores = saved ? JSON.parse(saved) : [];
+            scores = scores.sort((a, b) => b.score - a.score).slice(0, 10);
+
+            const listHtml = scores.length === 0 
+                ? '<p class="text-center text-gray-400 py-4">¡Aún no hay récords guardados!</p>'
+                : scores.map((s, idx) => `
+                    <div class="flex justify-between items-center p-3 rounded-lg ${idx < 3 ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50'}">
+                      <div class="flex items-center gap-3">
+                        <span class="font-bold w-6 h-6 flex items-center justify-center rounded-full text-xs ${idx === 0 ? 'bg-yellow-400 text-yellow-900' : idx === 1 ? 'bg-gray-300 text-gray-800' : idx === 2 ? 'bg-orange-300 text-orange-900' : 'text-gray-400'}">${idx + 1}</span>
+                        <div>
+                          <p class="font-bold text-gray-800">${s.name}</p>
+                          <p class="text-xs text-gray-500 uppercase">${s.game || 'Juego'}</p>
+                        </div>
+                      </div>
+                      <span class="font-mono font-bold text-blue-600">${s.score}</span>
+                    </div>
+                `).join('');
+
+            return `
+                <div class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 relative overflow-hidden animate-bounce-in">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-yellow-400"></div>
+                        
+                        <!-- Formulario de envío si hay score reciente y no enviado (controlado por lógica simple aquí: si venimos de juego, mostramos form, si venimos de menu, mostramos lista) -->
+                        ${state.screen === 'leaderboard' && state.score > 0 ? `
+                             <div id="submit-view" class="text-center">
+                                <div class="flex justify-center mb-2"><i data-lucide="trophy" class="w-16 h-16 text-yellow-500"></i></div>
+                                <h2 class="text-2xl font-bold text-gray-800">¡Puntuación Final!</h2>
+                                <p class="text-4xl font-extrabold text-blue-600 my-4">${state.score} pts</p>
+                                <p class="text-gray-500 mb-6">Introduce tu nombre para tu récord personal:</p>
+                                
+                                <form onsubmit="submitScore(event)" class="space-y-4">
+                                  <input id="player-name" type="text" placeholder="Tu nombre" maxlength="15" class="w-full p-4 border-2 border-gray-300 rounded-xl text-center text-lg font-bold focus:border-blue-500 focus:outline-none" required autofocus />
+                                  <button type="submit" class="w-full font-bold py-3 px-6 rounded-2xl shadow-lg bg-green-500 hover:bg-green-600 text-white border-b-4 border-green-700">Guardar Puntuación</button>
+                                </form>
+                                <button onclick="showLeaderboardList()" class="mt-4 text-gray-400 hover:text-gray-600 text-sm underline">Saltar y ver ranking</button>
+                             </div>
+                             <div id="list-view" class="hidden">
+                                ${renderLeaderboardList(listHtml)}
+                             </div>
+                        ` : renderLeaderboardList(listHtml)}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderLeaderboardList(listHtml) {
+            return `
+                <div>
+                    <div class="flex justify-between items-center mb-6">
+                      <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2"><i data-lucide="users" class="w-6 h-6 text-blue-500"></i> Récords</h2>
+                      <button onclick="goToMenu()" class="text-xs font-bold bg-blue-500 text-white px-3 py-1 rounded-lg">Cerrar</button>
+                    </div>
+                    <div class="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                        ${listHtml}
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+                      <button onclick="goToMenu()" class="w-full font-bold py-3 px-6 rounded-2xl shadow-lg bg-blue-500 hover:bg-blue-600 text-white border-b-4 border-blue-700">Volver al Menú</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showLeaderboard(gameId) {
+            state.score = 0; // Reset score para ver modo lista directamente
+            state.screen = 'leaderboard';
+            renderApp();
+        }
+
+        function submitScore(e) {
+            e.preventDefault();
+            const name = document.getElementById('player-name').value;
+            if(!name) return;
+
+            const newScore = {
+                name: name,
+                score: state.score,
+                game: 'Lluvia', // Solo lluvia es ranking
+                timestamp: Date.now()
+            };
+            
+            const saved = localStorage.getItem('aventure_fr_scores');
+            let scores = saved ? JSON.parse(saved) : [];
+            scores.push(newScore);
+            localStorage.setItem('aventure_fr_scores', JSON.stringify(scores));
+            
+            showLeaderboardList();
+        }
+
+        function showLeaderboardList() {
+            const submitView = document.getElementById('submit-view');
+            const listView = document.getElementById('list-view');
+            
+            if(submitView) submitView.classList.add('hidden');
+            
+            // Re-renderizar solo la lista es complejo sin redibujar todo, 
+            // pero para simplificar, redibujamos la app en modo 'leaderboard' con score 0
+            state.score = 0;
+            renderApp();
+        }
+
+        // Iniciar
+        renderApp();
+    </script>
+</body>
+</html>

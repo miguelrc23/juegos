@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juegos de Francés - Animales y Posesivos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mint:    #00c896; --mint-d:  #009e77;
+            --sun:     #ffb703; --sun-d:   #fb8500;
+            --sky:     #48cae4; --sky-d:   #0096c7;
+            --plum:    #c77dff; --plum-d:  #9b5de5;
+            --coral:   #ff6b6b; --coral-d: #e63946;
+            --ink:     #1a1a2e;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f4f8;
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+            background-size: 20px 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 12px;
+            color: var(--ink);
+        }
+        h1, h2, h3, .baloo { font-family: 'Baloo 2', cursive; }
+        
+        /* App Container */
+        .app-container {
+            width: 100%; max-width: 900px;
+            background: white; border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden; position: relative;
+        }
+
+        /* Screens */
+        .screen { display: none; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Buttons & Cards */
+        .game-card {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer; position: relative; overflow: hidden;
+        }
+        .game-card:hover { transform: translateY(-5px) scale(1.02); box-shadow: 0 15px 30px rgba(0,0,0,0.15); }
+        .game-card::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.2); opacity: 0; transition: opacity 0.2s; }
+        .game-card:hover::after { opacity: 1; }
+
+        .btn-option {
+            transition: all 0.2s; border-width: 3px;
+        }
+        .btn-option:hover:not(:disabled) { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .btn-option.correct { background-color: #c6f7d6 !important; border-color: var(--mint) !important; color: var(--mint-d) !important; animation: pop 0.4s ease; }
+        .btn-option.incorrect { background-color: #ffd6d6 !important; border-color: var(--coral) !important; color: var(--coral-d) !important; animation: shake 0.4s ease; }
+        .btn-option:disabled { cursor: not-allowed; opacity: 0.8; }
+
+        /* Input */
+        .write-input {
+            transition: all 0.3s; border-width: 3px; border-color: #e5e7eb;
+        }
+        .write-input:focus { border-color: var(--sky); outline: none; box-shadow: 0 0 0 4px rgba(72, 202, 228, 0.2); }
+        .write-input.correct { border-color: var(--mint) !important; background-color: #c6f7d6; color: var(--mint-d); }
+        .write-input.incorrect { border-color: var(--coral) !important; background-color: #ffd6d6; color: var(--coral-d); }
+
+        /* Animations */
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .emoji-bounce { display: inline-block; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Confetti */
+        .confetti { position: absolute; width: 10px; height: 10px; background-color: #f00; opacity: 0; z-index: 10;}
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <!-- PANTALLA DE MENÚ -->
+    <div id="screen-menu" class="screen active">
+        <div class="bg-gradient-to-r from-blue-500 to-teal-400 p-8 text-center rounded-t-[28px] relative overflow-hidden">
+            <span class="text-6xl emoji-bounce mb-2">🐾</span>
+            <h1 class="text-white text-4xl font-extrabold baloo drop-shadow-md">Les Animaux & Moi</h1>
+            <p class="text-white font-bold text-lg mt-2 opacity-90">Aprende los animales y posesivos (mon, ton, son...)</p>
+        </div>
+        
+        <div class="p-6">
+            <div class="bg-yellow-50 border-2 border-yellow-400 rounded-2xl p-5 mb-8 shadow-sm">
+                <label class="block font-bold text-yellow-700 mb-2">✍️ Escribe tu nombre para empezar:</label>
+                <input type="text" id="player-name" class="w-full p-3 rounded-xl border-2 border-yellow-300 font-bold text-lg focus:border-yellow-500 focus:outline-none" placeholder="Tu nombre...">
+            </div>
+
+            <h2 class="baloo text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">📍 Elige tu nivel:</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Nivel 1 -->
+                <div class="game-card bg-gradient-to-br from-green-100 to-green-200 border-2 border-green-400 rounded-2xl p-5 text-center flex flex-col justify-between" onclick="startGame('1')">
+                    <div id="badge-1" class="hidden absolute top-3 right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-3 py-1 rounded-xl shadow-lg transform rotate-12 z-10 baloo text-xs md:text-sm pointer-events-none">⭐ SUPERADO</div>
+                    <div>
+                        <div class="text-4xl mb-3">📖🐶</div>
+                        <h3 class="baloo text-xl font-bold text-green-800 mb-2">Nivel 1: Lectura</h3>
+                        <p class="text-sm font-semibold text-green-700">Lee la frase y elige el animal correcto.</p>
+                    </div>
+                    <div class="mt-3 text-xs font-bold bg-white text-green-800 py-1 px-3 rounded-full inline-block self-center">Fácil • 20 Preg.</div>
+                </div>
+
+                <!-- Nivel 2 Agrupado -->
+                <div class="game-card bg-gradient-to-br from-blue-100 to-indigo-200 border-2 border-blue-400 rounded-2xl p-5 text-center flex flex-col justify-between" onclick="openLevel2Modal()">
+                    <div id="badge-2_main" class="hidden absolute top-3 right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-3 py-1 rounded-xl shadow-lg transform rotate-12 z-10 baloo text-xs md:text-sm pointer-events-none">⭐ SUPERADO</div>
+                    <div>
+                        <div class="text-4xl mb-3">🕵️‍♂️🧠</div>
+                        <h3 class="baloo text-xl font-bold text-blue-800 mb-2">Nivel 2: Détective</h3>
+                        <p class="text-sm font-semibold text-blue-700">Elige el posesivo correcto. (Incluye Fácil y Difícil)</p>
+                    </div>
+                    <div class="mt-3 text-xs font-bold bg-white text-blue-800 py-1 px-3 rounded-full inline-block self-center">Medio • 2 Variantes</div>
+                </div>
+
+                <!-- Nivel 3 -->
+                <div class="game-card bg-gradient-to-br from-purple-100 to-purple-200 border-2 border-purple-400 rounded-2xl p-5 text-center flex flex-col justify-between" onclick="startGame('3')">
+                    <div id="badge-3" class="hidden absolute top-3 right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-3 py-1 rounded-xl shadow-lg transform rotate-12 z-10 baloo text-xs md:text-sm pointer-events-none">⭐ SUPERADO</div>
+                    <div>
+                        <div class="text-4xl mb-3">✍️🏆</div>
+                        <h3 class="baloo text-xl font-bold text-purple-800 mb-2">Nivel 3: El Gran Reto</h3>
+                        <p class="text-sm font-semibold text-purple-700">Escribe tú mismo la frase combinando ambas.</p>
+                    </div>
+                    <div class="mt-3 text-xs font-bold bg-white text-purple-800 py-1 px-3 rounded-full inline-block self-center">Difícil • 30 Preg.</div>
+                </div>
+
+                <!-- Nivel 4 Agrupado -->
+                <div class="game-card bg-gradient-to-br from-pink-100 to-orange-200 border-2 border-pink-400 rounded-2xl p-5 text-center flex flex-col justify-between" onclick="openLevel4Modal()">
+                    <div id="badge-4_main" class="hidden absolute top-3 right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-3 py-1 rounded-xl shadow-lg transform rotate-12 z-10 baloo text-xs md:text-sm pointer-events-none">⭐ SUPERADO</div>
+                    <div>
+                        <div class="text-4xl mb-3">🎧👂</div>
+                        <h3 class="baloo text-xl font-bold text-pink-800 mb-2">Nivel 4: Escucha</h3>
+                        <p class="text-sm font-semibold text-pink-700">Pon a prueba tu oído. (Incluye Fácil y Difícil)</p>
+                    </div>
+                    <div class="mt-3 text-xs font-bold bg-white text-pink-800 py-1 px-3 rounded-full inline-block self-center">Audio • 2 Variantes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE JUEGO (Común para todos los niveles) -->
+    <div id="screen-game" class="screen">
+        <div class="bg-gradient-to-r from-blue-500 to-teal-400 p-4 rounded-t-[28px] text-white flex justify-between items-center">
+            <h2 id="game-title" class="baloo text-xl font-bold hidden sm:block">Nivel</h2>
+            <div class="flex gap-2 items-center font-bold text-sm">
+                <!-- Vidas -->
+                <div id="lives-display" class="bg-white/90 text-red-500 px-3 py-1 rounded-full text-base tracking-widest shadow-inner border border-white/50">❤️❤️❤️</div>
+                
+                <div class="bg-white/30 px-3 py-1 rounded-full hidden md:block">✅ <span id="score-hits">0</span></div>
+                <div class="bg-white/30 px-3 py-1 rounded-full hidden md:block">❌ <span id="score-misses">0</span></div>
+            </div>
+            <button onclick="goHome()" class="bg-white/20 hover:bg-white/40 border border-white/50 px-3 py-1 rounded-full font-bold transition">🏠 Salir</button>
+        </div>
+        
+        <div class="p-4 bg-gray-100">
+            <div class="w-full bg-gray-300 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="question-counter" class="text-xs font-bold text-gray-500 text-right mt-1">Pregunta 1/20</p>
+        </div>
+
+        <div class="p-6 md:p-8">
+            <!-- Tabla de ayuda (Solo Nivel 2 Fácil) -->
+            <div id="helper-table" class="hidden mb-6 max-w-md mx-auto bg-white rounded-xl shadow-sm border-2 border-blue-300 overflow-hidden text-sm md:text-base">
+                <table class="w-full text-center">
+                    <thead class="bg-blue-100 text-blue-800 baloo font-bold">
+                        <tr><th class="py-2">Español</th><th class="py-2">Singular</th><th class="py-2">Plural</th></tr>
+                    </thead>
+                    <tbody class="font-bold text-gray-700">
+                        <tr class="border-b border-blue-50"><td class="py-2 text-blue-600">Mi / Mis</td><td class="py-2 bg-blue-50/30 text-blue-700">mon</td><td class="py-2 text-blue-700">mes</td></tr>
+                        <tr class="border-b border-blue-50"><td class="py-2 text-blue-600">Tu / Tus</td><td class="py-2 bg-blue-50/30 text-blue-700">ton</td><td class="py-2 text-blue-700">tes</td></tr>
+                        <tr><td class="py-2 text-blue-600">Su / Sus</td><td class="py-2 bg-blue-50/30 text-blue-700">son</td><td class="py-2 text-blue-700">ses</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Zona de Pregunta -->
+            <div id="question-zone" class="text-center mb-8 relative">
+                <div id="q-image" class="text-7xl mb-4 p-4 bg-blue-50 rounded-2xl inline-block shadow-inner border-2 border-blue-100 transition-all">🐶</div>
+                <h3 id="q-text" class="baloo text-3xl font-extrabold text-gray-800">C'est mon chien</h3>
+                <p id="q-hint" class="text-md font-bold text-orange-500 mt-2 bg-orange-50 inline-block px-4 py-1 rounded-full border border-orange-200 hidden whitespace-pre-wrap tracking-wide">Pista...</p>
+                
+                <!-- Botón de Audio Global -->
+                <button id="replay-btn" onclick="replayAudio()" class="mt-4 mx-auto flex items-center justify-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 border-2 border-blue-300 font-bold py-2 px-6 rounded-full transition shadow-sm text-lg">
+                    <span class="text-2xl">🔊</span> Escuchar
+                </button>
+            </div>
+
+            <!-- Zona de Respuestas: Botones (Nivel 1, 2, 4, 5) -->
+            <div id="options-zone" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Se inyectan con JS -->
+            </div>
+
+            <!-- Zona de Respuestas: Texto (Nivel 3) -->
+            <div id="input-zone" class="hidden text-center max-w-md mx-auto">
+                <input type="text" id="answer-input" class="write-input w-full p-4 rounded-xl text-center font-bold text-2xl text-gray-800 mb-4" placeholder="Escribe aquí..." autocomplete="off">
+                <button id="btn-check-input" class="w-full bg-gradient-to-r from-orange-400 to-orange-500 text-white baloo text-xl font-bold py-3 rounded-xl hover:scale-105 transition shadow-lg" onclick="checkInputAnswer()">¡Comprobar! ✅</button>
+            </div>
+
+            <!-- Feedback -->
+            <div id="feedback-msg" class="hidden mt-6 p-4 rounded-xl font-bold text-center text-lg animate-[pop_0.3s_ease]">
+                ¡Correcto!
+            </div>
+            
+            <button id="btn-next" class="hidden w-full mt-4 bg-gradient-to-r from-blue-500 to-teal-400 text-white baloo text-xl font-bold py-3 rounded-xl hover:scale-105 transition shadow-lg" onclick="nextQuestion()">Siguiente ➡️</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE RESULTADOS / GAME OVER -->
+    <div id="screen-result" class="screen">
+        <div class="p-10 text-center relative">
+            <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden rounded-[28px]"></div>
+            
+            <div class="text-7xl mb-4 emoji-bounce" id="result-icon">🎉</div>
+            <h1 id="result-title" class="baloo text-4xl font-extrabold text-blue-600 mb-2">¡Misión Cumplida!</h1>
+            <p id="result-player" class="text-lg font-bold text-gray-600 mb-6">Jugador: </p>
+
+            <div class="flex justify-center gap-6 mb-8">
+                <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-4 min-w-[120px]">
+                    <div class="text-4xl font-black text-green-500" id="final-hits">0</div>
+                    <div class="font-bold text-green-700 text-sm">Aciertos ✅</div>
+                </div>
+                <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-4 min-w-[120px]">
+                    <div class="text-4xl font-black text-red-500" id="final-misses">0</div>
+                    <div class="font-bold text-red-700 text-sm">Fallos ❌</div>
+                </div>
+            </div>
+
+            <div class="inline-block relative mb-8" id="grade-container">
+                <svg class="w-32 h-32 transform -rotate-90">
+                    <circle cx="64" cy="64" r="54" fill="none" stroke="#e5e7eb" stroke-width="12"/>
+                    <circle id="score-circle" cx="64" cy="64" r="54" fill="none" stroke="#f59e0b" stroke-width="12" stroke-dasharray="339.292" stroke-dashoffset="339.292" class="transition-all duration-1000 ease-out"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="final-grade" class="baloo text-4xl font-black text-gray-800">10</span>
+                </div>
+            </div>
+
+            <h2 id="final-message" class="baloo text-2xl font-bold text-gray-800 mb-8">¡Excelente trabajo!</h2>
+
+            <button onclick="goHome()" class="bg-gray-800 text-white baloo text-xl font-bold py-3 px-8 rounded-xl hover:scale-105 transition shadow-lg relative z-20">🏠 Volver al Menú</button>
+        </div>
+    </div>
+
+    <!-- Modal Selección Nivel 2 -->
+    <div id="modal-level2" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300 p-4">
+        <div class="bg-white rounded-[28px] p-6 max-w-sm w-full shadow-2xl transform scale-95 transition-transform duration-300 relative" id="modal-level2-content">
+            <button onclick="closeLevel2Modal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 font-bold text-2xl transition">&times;</button>
+            <h2 class="baloo text-3xl font-bold text-blue-600 mb-2 text-center flex items-center justify-center gap-2">🕵️‍♂️ Nivel 2</h2>
+            <p class="text-gray-600 text-center mb-6 font-bold">Elige la dificultad:</p>
+            
+            <div class="space-y-4">
+                <button onclick="startGameFromModal('2_easy')" class="w-full relative bg-gradient-to-r from-blue-100 to-blue-200 hover:from-blue-200 hover:to-blue-300 border-2 border-blue-400 text-blue-800 font-bold py-4 px-6 rounded-xl transition shadow-sm group">
+                    <div id="badge-2_easy_modal" class="hidden absolute -top-3 -right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-2 py-1 rounded-xl shadow-md transform rotate-12 baloo text-xs z-10">⭐</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-2xl baloo mb-1">🔍 Fácil</span>
+                        <span class="text-sm bg-white/50 px-3 py-1 rounded-md">Con tabla de ayuda</span>
+                    </div>
+                </button>
+                
+                <button onclick="startGameFromModal('2_hard')" class="w-full relative bg-gradient-to-r from-indigo-100 to-indigo-200 hover:from-indigo-200 hover:to-indigo-300 border-2 border-indigo-400 text-indigo-800 font-bold py-4 px-6 rounded-xl transition shadow-sm group">
+                    <div id="badge-2_hard_modal" class="hidden absolute -top-3 -right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-2 py-1 rounded-xl shadow-md transform rotate-12 baloo text-xs z-10">⭐</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-2xl baloo mb-1">⚡ Difícil</span>
+                        <span class="text-sm bg-white/50 px-3 py-1 rounded-md">Sin tabla (Memoria)</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Selección Nivel 4 -->
+    <div id="modal-level4" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300 p-4">
+        <div class="bg-white rounded-[28px] p-6 max-w-sm w-full shadow-2xl transform scale-95 transition-transform duration-300 relative" id="modal-level4-content">
+            <button onclick="closeLevel4Modal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 font-bold text-2xl transition">&times;</button>
+            <h2 class="baloo text-3xl font-bold text-pink-600 mb-2 text-center flex items-center justify-center gap-2">🎧 Nivel 4</h2>
+            <p class="text-gray-600 text-center mb-6 font-bold">Elige la dificultad:</p>
+            
+            <div class="space-y-4">
+                <button onclick="startGameFromModal4('4_listen_easy')" class="w-full relative bg-gradient-to-r from-pink-100 to-pink-200 hover:from-pink-200 hover:to-pink-300 border-2 border-pink-400 text-pink-800 font-bold py-4 px-6 rounded-xl transition shadow-sm group">
+                    <div id="badge-4_listen_easy_modal" class="hidden absolute -top-3 -right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-2 py-1 rounded-xl shadow-md transform rotate-12 baloo text-xs z-10">⭐</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-2xl baloo mb-1">🔍 Fácil</span>
+                        <span class="text-sm bg-white/50 px-3 py-1 rounded-md">Escucha solo el animal</span>
+                    </div>
+                </button>
+                
+                <button onclick="startGameFromModal4('5_listen_hard')" class="w-full relative bg-gradient-to-r from-orange-100 to-orange-200 hover:from-orange-200 hover:to-orange-300 border-2 border-orange-400 text-orange-800 font-bold py-4 px-6 rounded-xl transition shadow-sm group">
+                    <div id="badge-5_listen_hard_modal" class="hidden absolute -top-3 -right-3 bg-gradient-to-r from-yellow-400 to-orange-400 text-white border-2 border-white font-extrabold px-2 py-1 rounded-xl shadow-md transform rotate-12 baloo text-xs z-10">⭐</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-2xl baloo mb-1">⚡ Difícil</span>
+                        <span class="text-sm bg-white/50 px-3 py-1 rounded-md">Escucha la frase completa</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* =========================================================================
+   BASES DE DATOS DE PREGUNTAS
+========================================================================= */
+
+// NIVEL 1
+const dataLevel1 = [
+    { text: "C'est mon ____.", img: "🐶", answer: "chien", options: ["chat", "chien", "lapin", "loup"], hint: "Es mi perro." },
+    { text: "Ce sont tes ____.", img: "🐱🐱", answer: "chats", options: ["chiens", "lions", "chats", "tigres"], hint: "Son tus gatos." },
+    { text: "C'est son ____.", img: "🐰", answer: "lapin", options: ["cochon", "lapin", "cheval", "renard"], hint: "Es su conejo." },
+    { text: "Ce sont mes ____.", img: "🐴🐴", answer: "chevaux", options: ["vaches", "chevaux", "cochons", "ours"], hint: "Son mis caballos." },
+    { text: "C'est mon ____.", img: "🐷", answer: "cochon", options: ["mouton", "loup", "cochon", "chien"], hint: "Es mi cerdo." },
+    { text: "Ce sont tes ____.", img: "🐮🐮", answer: "vaches", options: ["vaches", "grenouilles", "girafes", "lions"], hint: "Son tus vacas." },
+    { text: "C'est son ____.", img: "🐸", answer: "grenouille", options: ["serpent", "poisson", "grenouille", "oiseau"], hint: "Es su rana." },
+    { text: "Ce sont mes ____.", img: "🦁🦁", answer: "lions", options: ["tigres", "ours", "chiens", "lions"], hint: "Son mis leones." },
+    { text: "C'est mon ____.", img: "🐘", answer: "éléphant", options: ["éléphant", "ours", "oiseau", "cheval"], hint: "Es mi elefante." },
+    { text: "Ce sont tes ____.", img: "🦒🦒", answer: "girafes", options: ["vaches", "girafes", "chevaux", "chiens"], hint: "Son tus jirafas." },
+    { text: "C'est son ____.", img: "🦊", answer: "renard", options: ["loup", "renard", "chat", "tigre"], hint: "Es su zorro." },
+    { text: "Ce sont mes ____.", img: "🐦🐦", answer: "oiseaux", options: ["poissons", "serpents", "oiseaux", "lapins"], hint: "Son mis pájaros." },
+    { text: "C'est mon ____.", img: "🐑", answer: "mouton", options: ["vache", "mouton", "cochon", "loup"], hint: "Es mi oveja." },
+    { text: "Ce sont tes ____.", img: "🐺🐺", answer: "loups", options: ["loups", "chiens", "renards", "ours"], hint: "Son tus lobos." },
+    { text: "C'est son ____.", img: "🐍", answer: "serpent", options: ["poisson", "serpent", "grenouille", "oiseau"], hint: "Es su serpiente." },
+    { text: "Ce sont mes ____.", img: "🐟🐟", answer: "poissons", options: ["oiseaux", "grenouilles", "poissons", "serpents"], hint: "Son mis peces." },
+    { text: "C'est mon ____.", img: "🐅", answer: "tigre", options: ["lion", "chat", "tigre", "renard"], hint: "Es mi tigre." },
+    { text: "Ce sont tes ____.", img: "🐻🐻", answer: "ours", options: ["chiens", "ours", "loups", "lions"], hint: "Son tus osos." },
+    { text: "C'est son ____.", img: "🐶", answer: "chien", options: ["loup", "renard", "chien", "chat"], hint: "Es su perro." },
+    { text: "Ce sont mes ____.", img: "🐱🐱", answer: "chats", options: ["chats", "lapins", "tigres", "lions"], hint: "Son mis gatos." }
+];
+
+// NIVEL 2
+const dataLevel2 = [
+    { text: "(Mi) perro -> ____ chien", img: "🐶", answer: "mon", options: ["mon", "mes", "ton", "son"], hint: "Singular = mon" },
+    { text: "(Mis) gatos -> ____ chats", img: "🐱🐱", answer: "mes", options: ["mes", "mon", "tes", "ses"], hint: "Plural = mes" },
+    { text: "(Tu) conejo -> ____ lapin", img: "🐰", answer: "ton", options: ["son", "tes", "ton", "mon"], hint: "Singular = ton" },
+    { text: "(Tus) cerdos -> ____ cochons", img: "🐷🐷", answer: "tes", options: ["mes", "tes", "ton", "ses"], hint: "Plural = tes" },
+    { text: "(Su) león -> ____ lion", img: "🦁", answer: "son", options: ["son", "ses", "mon", "ton"], hint: "Singular = son" },
+    { text: "(Sus) caballos -> ____ chevaux", img: "🐴🐴", answer: "ses", options: ["mes", "tes", "son", "ses"], hint: "Plural = ses" },
+    { text: "(Mi) elefante -> ____ éléphant", img: "🐘", answer: "mon", options: ["mon", "mes", "ton", "son"], hint: "Singular = mon" },
+    { text: "(Tus) vacas -> ____ vaches", img: "🐮🐮", answer: "tes", options: ["tes", "mes", "ses", "ton"], hint: "Plural = tes" },
+    { text: "(Su) pájaro -> ____ oiseau", img: "🐦", answer: "son", options: ["ton", "mon", "son", "ses"], hint: "Singular = son" },
+    { text: "(Mis) lobos -> ____ loups", img: "🐺🐺", answer: "mes", options: ["mon", "mes", "tes", "ses"], hint: "Plural = mes" },
+    { text: "(Tu) tigre -> ____ tigre", img: "🐅", answer: "ton", options: ["son", "mon", "ton", "tes"], hint: "Singular = ton" },
+    { text: "(Sus) peces -> ____ poissons", img: "🐟🐟", answer: "ses", options: ["son", "ses", "mes", "tes"], hint: "Plural = ses" },
+    { text: "(Mi) oso -> ____ ours", img: "🐻", answer: "mon", options: ["mes", "mon", "ton", "son"], hint: "Singular = mon" },
+    { text: "(Tus) ranas -> ____ grenouilles", img: "🐸🐸", answer: "tes", options: ["tes", "ses", "ton", "mes"], hint: "Plural = tes" },
+    { text: "(Su) zorro -> ____ renard", img: "🦊", answer: "son", options: ["son", "ses", "ton", "mon"], hint: "Singular = son" },
+    { text: "(Mis) jirafas -> ____ girafes", img: "🦒🦒", answer: "mes", options: ["mes", "tes", "ses", "mon"], hint: "Plural = mes" },
+    { text: "(Tu) serpiente -> ____ serpent", img: "🐍", answer: "ton", options: ["ton", "tes", "son", "mon"], hint: "Singular = ton" },
+    { text: "(Sus) conejos -> ____ lapins", img: "🐰🐰", answer: "ses", options: ["son", "ses", "tes", "mes"], hint: "Plural = ses" },
+    { text: "(Mi) gato -> ____ chat", img: "🐱", answer: "mon", options: ["mes", "ton", "mon", "son"], hint: "Singular = mon" },
+    { text: "(Tus) perros -> ____ chiens", img: "🐶🐶", answer: "tes", options: ["ton", "tes", "mes", "ses"], hint: "Plural = tes" }
+];
+
+// NIVEL 3 (30 preguntas)
+const baseL3 = [
+    { text: "(Mi perro)", img: "🐶", answer: "mon chien" },
+    { text: "(Tus gatos)", img: "🐱🐱", answer: "tes chats" },
+    { text: "(Su caballo)", img: "🐴", answer: "son cheval" },
+    { text: "(Mis cerdos)", img: "🐷🐷", answer: "mes cochons" },
+    { text: "(Tu león)", img: "🦁", answer: "ton lion" },
+    { text: "(Sus elefantes)", img: "🐘🐘", answer: "ses éléphants" },
+    { text: "(Mi conejo)", img: "🐰", answer: "mon lapin" },
+    { text: "(Tus peces)", img: "🐟🐟", answer: "tes poissons" },
+    { text: "(Su zorro)", img: "🦊", answer: "son renard" },
+    { text: "(Mis vacas)", img: "🐮🐮", answer: "mes vaches" },
+    { text: "(Tu pájaro)", img: "🐦", answer: "ton oiseau" },
+    { text: "(Sus osos)", img: "🐻🐻", answer: "ses ours" },
+    { text: "(Mi tigre)", img: "🐅", answer: "mon tigre" },
+    { text: "(Tus ranas)", img: "🐸🐸", answer: "tes grenouilles" },
+    { text: "(Su lobo)", img: "🐺", answer: "son loup" },
+    { text: "(Mi gato)", img: "🐱", answer: "mon chat" },
+    { text: "(Tus perros)", img: "🐶🐶", answer: "tes chiens" },
+    { text: "(Sus caballos)", img: "🐴🐴", answer: "ses chevaux" },
+    { text: "(Mis leones)", img: "🦁🦁", answer: "mes lions" },
+    { text: "(Tu cerdo)", img: "🐷", answer: "ton cochon" },
+    { text: "(Su elefante)", img: "🐘", answer: "son éléphant" },
+    { text: "(Mis conejos)", img: "🐰🐰", answer: "mes lapins" },
+    { text: "(Tu pez)", img: "🐟", answer: "ton poisson" },
+    { text: "(Sus zorros)", img: "🦊🦊", answer: "ses renards" },
+    { text: "(Mi pájaro)", img: "🐦", answer: "mon oiseau" },
+    { text: "(Tus osos)", img: "🐻🐻", answer: "tes ours" },
+    { text: "(Sus tigres)", img: "🐅🐅", answer: "ses tigres" },
+    { text: "(Mis lobos)", img: "🐺🐺", answer: "mes loups" },
+    { text: "(Tu caballo)", img: "🐴", answer: "ton cheval" },
+    { text: "(Su perro)", img: "🐶", answer: "son chien" }
+];
+
+// NIVEL 4 (Escucha Fácil)
+const dataLevel4 = [
+    { audioText: "chien", options: ["🐶", "🐱", "🐰"], answer: "🐶" },
+    { audioText: "chat", options: ["🐱", "🐅", "🦁"], answer: "🐱" },
+    { audioText: "lapin", options: ["🐰", "🐷", "🦊"], answer: "🐰" },
+    { audioText: "cheval", options: ["🐴", "🐮", "🐑"], answer: "🐴" },
+    { audioText: "cochon", options: ["🐷", "🐶", "🐻"], answer: "🐷" },
+    { audioText: "vache", options: ["🐮", "🐴", "🦒"], answer: "🐮" },
+    { audioText: "grenouille", options: ["🐸", "🐍", "🐟"], answer: "🐸" },
+    { audioText: "lion", options: ["🦁", "🐅", "🐻"], answer: "🦁" },
+    { audioText: "éléphant", options: ["🐘", "🦒", "🐴"], answer: "🐘" },
+    { audioText: "girafe", options: ["🦒", "🐘", "🐮"], answer: "🦒" },
+    { audioText: "renard", options: ["🦊", "🐺", "🐶"], answer: "🦊" },
+    { audioText: "oiseau", options: ["🐦", "🐟", "🐸"], answer: "🐦" },
+    { audioText: "mouton", options: ["🐑", "🐮", "🐷"], answer: "🐑" },
+    { audioText: "loup", options: ["🐺", "🦊", "🐶"], answer: "🐺" },
+    { audioText: "serpent", options: ["🐍", "🐸", "🐟"], answer: "🐍" },
+    { audioText: "poisson", options: ["🐟", "🐦", "🐍"], answer: "🐟" },
+    { audioText: "tigre", options: ["🐅", "🦁", "🐱"], answer: "🐅" },
+    { audioText: "ours", options: ["🐻", "🦁", "🐺"], answer: "🐻" },
+    { audioText: "chiens", options: ["🐶", "🐺", "🦊"], answer: "🐶" },
+    { text: "", audioText: "chats", options: ["🐱", "🐰", "🦁"], answer: "🐱" }
+];
+
+// NIVEL 5 (Escucha Difícil)
+const dataLevel5 = [
+    { audioText: "mon chien", options: ["mon chien", "ton chien", "son chat"], answer: "mon chien" },
+    { audioText: "tes chats", options: ["tes chats", "mes chats", "ses chiens"], answer: "tes chats" },
+    { audioText: "son cheval", options: ["son cheval", "mon cheval", "ton cochon"], answer: "son cheval" },
+    { audioText: "mes cochons", options: ["mes cochons", "tes cochons", "ses moutons"], answer: "mes cochons" },
+    { audioText: "ton lion", options: ["ton lion", "son lion", "mon tigre"], answer: "ton lion" },
+    { audioText: "ses éléphants", options: ["ses éléphants", "mes éléphants", "tes girafes"], answer: "ses éléphants" },
+    { audioText: "mon lapin", options: ["mon lapin", "ton lapin", "son chien"], answer: "mon lapin" },
+    { audioText: "tes poissons", options: ["tes poissons", "mes poissons", "ses oiseaux"], answer: "tes poissons" },
+    { audioText: "son renard", options: ["son renard", "ton renard", "mon loup"], answer: "son renard" },
+    { audioText: "mes vaches", options: ["mes vaches", "tes vaches", "ses chevaux"], answer: "mes vaches" },
+    { audioText: "ton oiseau", options: ["ton oiseau", "son oiseau", "mon poisson"], answer: "ton oiseau" },
+    { audioText: "ses ours", options: ["ses ours", "tes ours", "mes lions"], answer: "ses ours" },
+    { audioText: "mon tigre", options: ["mon tigre", "ton tigre", "son lion"], answer: "mon tigre" },
+    { audioText: "tes grenouilles", options: ["tes grenouilles", "mes grenouilles", "ses serpents"], answer: "tes grenouilles" },
+    { audioText: "son loup", options: ["son loup", "mon loup", "ton renard"], answer: "son loup" },
+    { audioText: "mes moutons", options: ["mes moutons", "tes moutons", "ses vaches"], answer: "mes moutons" },
+    { audioText: "ton serpent", options: ["ton serpent", "son serpent", "mon oiseau"], answer: "ton serpent" },
+    { audioText: "ses girafes", options: ["ses girafes", "mes girafes", "tes éléphants"], answer: "ses girafes" },
+    { audioText: "mon chat", options: ["mon chat", "ton chat", "son chien"], answer: "mon chat" },
+    { audioText: "tes chiens", options: ["tes chiens", "mes chiens", "ses chats"], answer: "tes chiens" }
+];
+
+/* =========================================================================
+   LÓGICA DEL JUEGO
+========================================================================= */
+
+let currentLevel = 1;
+let currentQuestions = [];
+let qIndex = 0;
+let hits = 0;
+let misses = 0;
+let playerName = "";
+let lives = 3;
+let completedLevels = [];
+
+// Elementos DOM
+const screenMenu = document.getElementById('screen-menu');
+const screenGame = document.getElementById('screen-game');
+const screenResult = document.getElementById('screen-result');
+
+function switchScreen(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    screen.classList.add('active');
+    
+    // Detener audio al cambiar de pantalla
+    if('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function updateMenuBadges() {
+    completedLevels.forEach(lvl => {
+        const badge = document.getElementById(`badge-${lvl}`);
+        if(badge) {
+            badge.classList.remove('hidden');
+            badge.classList.add('animate-[pop_0.5s_ease]');
+        }
+        
+        // Sello dentro del modal para las variantes del Nivel 2
+        const modalBadge = document.getElementById(`badge-${lvl}_modal`);
+        if(modalBadge) {
+            modalBadge.classList.remove('hidden');
+        }
+    });
+
+    // Sello del Nivel 2 agrupado en el menú principal (Si supera las dos)
+    if (completedLevels.includes('2_easy') && completedLevels.includes('2_hard')) {
+        const mainBadge2 = document.getElementById('badge-2_main');
+        if(mainBadge2) {
+            mainBadge2.classList.remove('hidden');
+            mainBadge2.classList.add('animate-[pop_0.5s_ease]');
+        }
+    }
+
+    // Sello del Nivel 4 agrupado en el menú principal (Si supera las dos)
+    if (completedLevels.includes('4_listen_easy') && completedLevels.includes('5_listen_hard')) {
+        const mainBadge4 = document.getElementById('badge-4_main');
+        if(mainBadge4) {
+            mainBadge4.classList.remove('hidden');
+            mainBadge4.classList.add('animate-[pop_0.5s_ease]');
+        }
+    }
+}
+
+function goHome() {
+    updateMenuBadges();
+    switchScreen(screenMenu);
+}
+
+function updateLivesUI() {
+    const display = document.getElementById('lives-display');
+    let hearts = '';
+    for (let i = 0; i < 3; i++) {
+        hearts += (i < lives) ? '❤️' : '🖤';
+    }
+    display.innerText = hearts;
+}
+
+// Funciones para el Modal del Nivel 2
+function openLevel2Modal() {
+    const nameInput = document.getElementById('player-name');
+    playerName = nameInput.value.trim();
+    
+    // Validar nombre antes de abrir las opciones
+    if(!playerName) {
+        nameInput.classList.add('border-red-500', 'bg-red-50');
+        setTimeout(() => nameInput.classList.remove('border-red-500', 'bg-red-50'), 1000);
+        nameInput.focus();
+        return;
+    }
+
+    const modal = document.getElementById('modal-level2');
+    const content = document.getElementById('modal-level2-content');
+    modal.classList.remove('hidden');
+    
+    // Pequeño retraso para que la transición CSS funcione correctamente
+    setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        content.classList.remove('scale-95');
+    }, 10);
+}
+
+function closeLevel2Modal() {
+    const modal = document.getElementById('modal-level2');
+    const content = document.getElementById('modal-level2-content');
+    modal.classList.add('opacity-0');
+    content.classList.add('scale-95');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+    }, 300);
+}
+
+function startGameFromModal(level) {
+    closeLevel2Modal();
+    setTimeout(() => {
+        startGame(level);
+    }, 300);
+}
+
+// Funciones para el Modal del Nivel 4
+function openLevel4Modal() {
+    const nameInput = document.getElementById('player-name');
+    playerName = nameInput.value.trim();
+    
+    if(!playerName) {
+        nameInput.classList.add('border-red-500', 'bg-red-50');
+        setTimeout(() => nameInput.classList.remove('border-red-500', 'bg-red-50'), 1000);
+        nameInput.focus();
+        return;
+    }
+
+    const modal = document.getElementById('modal-level4');
+    const content = document.getElementById('modal-level4-content');
+    modal.classList.remove('hidden');
+    
+    setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        content.classList.remove('scale-95');
+    }, 10);
+}
+
+function closeLevel4Modal() {
+    const modal = document.getElementById('modal-level4');
+    const content = document.getElementById('modal-level4-content');
+    modal.classList.add('opacity-0');
+    content.classList.add('scale-95');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+    }, 300);
+}
+
+function startGameFromModal4(level) {
+    closeLevel4Modal();
+    setTimeout(() => {
+        startGame(level);
+    }, 300);
+}
+
+// Función de Lectura de Texto (TTS - Web Speech API)
+function speakFR(text) {
+    if (!text || !('speechSynthesis' in window)) return;
+    
+    window.speechSynthesis.cancel(); // Cancelar audios anteriores
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR'; // Idioma Francés
+    utterance.rate = 0.85;    // Un poco más lento para entender mejor
+    window.speechSynthesis.speak(utterance);
+}
+
+function replayAudio() {
+    const q = currentQuestions[qIndex];
+    if (q && q.audioToPlay) {
+        speakFR(q.audioToPlay);
+    }
+}
+
+function startGame(level) {
+    const nameInput = document.getElementById('player-name');
+    playerName = nameInput.value.trim();
+    
+    if(!playerName) {
+        nameInput.classList.add('border-red-500', 'bg-red-50');
+        setTimeout(() => nameInput.classList.remove('border-red-500', 'bg-red-50'), 1000);
+        nameInput.focus();
+        return;
+    }
+
+    currentLevel = level;
+    hits = 0;
+    misses = 0;
+    qIndex = 0;
+    lives = 3;
+
+    updateLivesUI();
+
+    const helperTable = document.getElementById('helper-table');
+    helperTable.classList.add('hidden');
+
+    if(level === '1') {
+        currentQuestions = [...dataLevel1].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 1: Lectura";
+    } else if(level === '2_easy') {
+        currentQuestions = [...dataLevel2].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 2: Détective (Fácil)";
+        helperTable.classList.remove('hidden');
+    } else if(level === '2_hard') {
+        currentQuestions = [...dataLevel2].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 2: Détective (Difícil)";
+    } else if(level === '3') {
+        currentQuestions = [...baseL3].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 3: El Gran Reto";
+    } else if(level === '4_listen_easy') {
+        currentQuestions = [...dataLevel4].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 4: Escucha (Fácil)";
+    } else if(level === '5_listen_hard') {
+        currentQuestions = [...dataLevel5].sort(() => Math.random() - 0.5);
+        document.getElementById('game-title').innerText = "Nivel 4: Escucha (Difícil)";
+    }
+
+    updateScore();
+    switchScreen(screenGame);
+    loadQuestion();
+}
+
+function updateScore() {
+    document.getElementById('score-hits').innerText = hits;
+    document.getElementById('score-misses').innerText = misses;
+}
+
+function generateDynamicHint(answer, index) {
+    let missingCount = Math.floor(index / 5) + 1;
+    let letters = [];
+    
+    for(let i=0; i < answer.length; i++) {
+        if(answer[i] !== ' ') {
+            letters.push({char: answer[i], pos: i});
+        }
+    }
+
+    if (missingCount > letters.length) missingCount = letters.length;
+
+    let shuffled = [...letters].sort(() => Math.random() - 0.5);
+    let hidePositions = shuffled.slice(0, missingCount).map(l => l.pos);
+
+    let words = answer.split(' ');
+    let charIndex = 0;
+    let formattedWords = [];
+
+    for (let w = 0; w < words.length; w++) {
+        let formattedChar = [];
+        for (let c = 0; c < words[w].length; c++) {
+            if (hidePositions.includes(charIndex)) {
+                formattedChar.push('_');
+            } else {
+                formattedChar.push(words[w][c]);
+            }
+            charIndex++;
+        }
+        charIndex++; 
+        formattedWords.push(formattedChar.join(' ')); 
+    }
+    
+    return formattedWords.join('      ');
+}
+
+function loadQuestion() {
+    const q = currentQuestions[qIndex];
+    
+    // UI Resets
+    document.getElementById('feedback-msg').classList.add('hidden');
+    document.getElementById('btn-next').classList.add('hidden');
+    
+    // Header updates
+    document.getElementById('question-counter').innerText = `Pregunta ${qIndex + 1}/${currentQuestions.length}`;
+    document.getElementById('progress-bar').style.width = `${((qIndex) / currentQuestions.length) * 100}%`;
+
+    // Procesar Audio Dinámico (para que en TODOS los niveles se escuche)
+    let textToSpeak = "";
+    if (q.audioText) {
+        textToSpeak = q.audioText;
+    } else if (currentLevel === '1') {
+        // Pone la respuesta en el hueco: "C'est mon ____." + "chien" -> "C'est mon chien."
+        textToSpeak = q.text.replace('____', q.answer); 
+    } else if (currentLevel.startsWith('2')) {
+        // Agarra la parte final de la pregunta: "(Mi) perro -> ____ chien" + "mon" -> "mon chien"
+        textToSpeak = q.answer + " " + q.text.split('____')[1].trim(); 
+    } else if (currentLevel === '3') {
+        textToSpeak = q.answer; // La respuesta es la frase en sí
+    }
+    
+    q.audioToPlay = textToSpeak; // Guardar para el botón de replay
+    
+    // Hablar inmediatamente al salir la pregunta
+    speakFR(textToSpeak);
+
+    // Ajustar Interfaz según el tipo de nivel (Escucha vs Lectura)
+    const qImage = document.getElementById('q-image');
+    const qText = document.getElementById('q-text');
+    const qHint = document.getElementById('q-hint');
+
+    if (currentLevel === '4_listen_easy' || currentLevel === '5_listen_hard') {
+        qImage.innerText = "🎧";
+        qText.innerText = "Écoute bien !";
+        qHint.classList.add('hidden'); // Ocultar pistas de texto
+    } else {
+        qImage.innerText = q.img;
+        qText.innerText = q.text;
+        
+        if (currentLevel === '3') {
+            const generatedHint = generateDynamicHint(q.answer, qIndex);
+            qHint.innerText = "💡 " + generatedHint;
+            qHint.classList.remove('hidden');
+        } else if (q.hint) {
+            qHint.innerText = "💡 " + q.hint;
+            qHint.classList.remove('hidden');
+        } else {
+            qHint.classList.add('hidden');
+        }
+    }
+
+    // Configure Input zones based on Level
+    const optionsZone = document.getElementById('options-zone');
+    const inputZone = document.getElementById('input-zone');
+    
+    if (currentLevel !== '3') {
+        optionsZone.classList.remove('hidden');
+        inputZone.classList.add('hidden');
+        optionsZone.innerHTML = '';
+        
+        let opts = [...q.options];
+        opts.sort(() => Math.random() - 0.5);
+
+        // Dinámicamente adaptar la cuadrícula a 2 o 3 columnas
+        if (opts.length === 3) {
+            optionsZone.className = "grid grid-cols-1 md:grid-cols-3 gap-4";
+        } else {
+            optionsZone.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
+        }
+
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            // Si es Nivel 4 (solo emojis), hacemos la letra gigante
+            let isEmojiLevel = currentLevel === '4_listen_easy';
+            let textSize = isEmojiLevel ? 'text-6xl py-6' : 'text-xl py-4';
+
+            btn.className = `btn-option bg-white border-[#c8ecff] text-[#0096c7] font-extrabold ${textSize} px-4 rounded-2xl break-words`;
+            btn.innerText = opt;
+            btn.onclick = () => handleChoice(btn, opt === q.answer, q.answer);
+            optionsZone.appendChild(btn);
+        });
+    } else {
+        optionsZone.classList.add('hidden');
+        inputZone.classList.remove('hidden');
+        const inp = document.getElementById('answer-input');
+        inp.value = '';
+        inp.className = "write-input w-full p-4 rounded-xl text-center font-bold text-2xl text-gray-800 mb-4";
+        inp.disabled = false;
+        document.getElementById('btn-check-input').classList.remove('hidden');
+        setTimeout(() => inp.focus(), 100);
+        
+        inp.onkeypress = function(e){
+            if (!e) e = window.event;
+            var keyCode = e.code || e.key;
+            if (keyCode == 'Enter') {
+                checkInputAnswer();
+                return false;
+            }
+        }
+    }
+}
+
+// Para Niveles 1, 2, 4, 5
+function handleChoice(btn, isCorrect, correctAnswer) {
+    const buttons = document.querySelectorAll('.btn-option');
+    buttons.forEach(b => b.disabled = true);
+
+    if (isCorrect) {
+        btn.classList.add('correct');
+        hits++;
+        showFeedback(true, "¡Très bien! ✅");
+        document.getElementById('btn-next').classList.remove('hidden');
+    } else {
+        btn.classList.add('incorrect');
+        buttons.forEach(b => { if(b.innerText === correctAnswer) b.classList.add('correct'); });
+        misses++;
+        lives--;
+        updateLivesUI();
+        showFeedback(false, `¡Ups! Era: ${correctAnswer} ❌`);
+        
+        if (lives <= 0) {
+            setTimeout(() => endGame(false), 1500); 
+        } else {
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+    }
+    
+    updateScore();
+}
+
+// Para Nivel 3
+function normalizeText(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+function checkInputAnswer() {
+    const inp = document.getElementById('answer-input');
+    const userAnswer = normalizeText(inp.value);
+    const correctAnswer = currentQuestions[qIndex].answer;
+    const correctNormalized = normalizeText(correctAnswer);
+
+    inp.disabled = true;
+    document.getElementById('btn-check-input').classList.add('hidden');
+
+    if (userAnswer === correctNormalized) {
+        inp.classList.add('correct');
+        hits++;
+        showFeedback(true, "¡Fantástico! ✅");
+        document.getElementById('btn-next').classList.remove('hidden');
+    } else {
+        inp.classList.add('incorrect');
+        misses++;
+        lives--;
+        updateLivesUI();
+        showFeedback(false, `❌ La respuesta era: ${correctAnswer}`);
+        
+        if (lives <= 0) {
+            setTimeout(() => endGame(false), 1500);
+        } else {
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+    }
+
+    updateScore();
+}
+
+function showFeedback(isCorrect, text) {
+    const fb = document.getElementById('feedback-msg');
+    fb.innerText = text;
+    fb.className = `mt-6 p-4 rounded-xl font-bold text-center text-xl animate-[pop_0.3s_ease] ${isCorrect ? 'bg-green-100 text-green-700 border-2 border-green-300' : 'bg-red-100 text-red-700 border-2 border-red-300'}`;
+    fb.classList.remove('hidden');
+}
+
+function nextQuestion() {
+    qIndex++;
+    if(qIndex < currentQuestions.length) {
+        loadQuestion();
+    } else {
+        endGame(true);
+    }
+}
+
+function endGame(won) {
+    document.getElementById('progress-bar').style.width = '100%';
+    
+    if (won && !completedLevels.includes(currentLevel)) {
+        completedLevels.push(currentLevel);
+    }
+
+    setTimeout(() => {
+        const total = currentQuestions.length;
+        let grade = ((hits / total) * 10).toFixed(1);
+        if(grade.endsWith('.0')) grade = grade.slice(0, -2);
+        
+        let levelName = currentLevel;
+        if(currentLevel === '1') levelName = "1 (Lectura)";
+        if(currentLevel === '2_easy') levelName = "2 (Fácil)";
+        if(currentLevel === '2_hard') levelName = "2 (Difícil)";
+        if(currentLevel === '3') levelName = "3 (Escritura)";
+        if(currentLevel === '4_listen_easy') levelName = "4 (Escucha Fácil)";
+        if(currentLevel === '5_listen_hard') levelName = "4 (Escucha Difícil)";
+
+        document.getElementById('result-player').innerText = `Jugador: ${playerName} | Nivel: ${levelName}`;
+        document.getElementById('final-hits').innerText = hits;
+        document.getElementById('final-misses').innerText = misses;
+        
+        const circle = document.getElementById('score-circle');
+        const offset = 339.292 - ((hits/total) * 339.292);
+
+        const titleEl = document.getElementById('result-title');
+        const iconEl = document.getElementById('result-icon');
+        const msgEl = document.getElementById('final-message');
+        const gradeContainer = document.getElementById('grade-container');
+
+        if (won) {
+            titleEl.innerText = "¡Misión Cumplida!";
+            titleEl.className = "baloo text-4xl font-extrabold text-blue-600 mb-2";
+            iconEl.innerText = "🎉";
+            document.getElementById('final-grade').innerText = grade;
+            gradeContainer.classList.remove('hidden');
+            
+            if(hits/total >= 0.8) {
+                circle.setAttribute('stroke', '#10b981'); 
+                msgEl.innerText = "¡Magnifique! Eres un experto. 🏆";
+                launchConfetti();
+            } else if(hits/total >= 0.5) {
+                circle.setAttribute('stroke', '#f59e0b'); 
+                msgEl.innerText = "¡Très bien! Sigue practicando. ⭐";
+            } else {
+                circle.setAttribute('stroke', '#ef4444'); 
+                msgEl.innerText = "¡Courage! Tienes que repasar un poco más. 💪";
+            }
+        } else {
+            titleEl.innerText = "¡Juego Terminado!";
+            titleEl.className = "baloo text-4xl font-extrabold text-red-600 mb-2";
+            iconEl.innerText = "💔";
+            gradeContainer.classList.add('hidden'); 
+            msgEl.innerText = "¡Te has quedado sin vidas! Vuelve a intentarlo. 💪";
+        }
+
+        switchScreen(screenResult);
+        
+        if (won) {
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 100);
+        }
+
+    }, 300);
+}
+
+function launchConfetti() {
+    const container = document.getElementById('confetti-container');
+    container.innerHTML = '';
+    const colors = ['#00c896', '#ffb703', '#48cae4', '#c77dff', '#ff6b6b'];
+    
+    for(let i=0; i<60; i++) {
+        const conf = document.createElement('div');
+        conf.className = 'confetti';
+        conf.style.left = Math.random() * 100 + '%';
+        conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+        conf.style.animationDelay = Math.random() * 2 + 's';
+        
+        if(Math.random() > 0.5) conf.style.borderRadius = '50%';
+        
+        container.appendChild(conf);
+    }
+}
+
+const style = document.createElement('style');
+style.innerHTML = `
+    @keyframes fall {
+        0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+
+</script>
+</body>
+</html>

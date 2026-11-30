@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potencias Matemáticas - Mesa de Lujo</title>
+    <!-- Carga de Tailwind CSS para la estructura y responsividad -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Estilos base para un tema formal y avanzado */
+        
+        body {
+            /* Fondo de la habitación */
+            background-color: #f7f7f7; 
+            /* Fuente moderna y legible */
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Contenedor general para centrar todo */
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        /* Estilos específicos del menú */
+        .menu-container {
+            width: 95%;
+            max-width: 500px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .level-button {
+            padding: 12px 25px;
+            margin: 10px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .level-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Área externa para Puntuaciones y Temporizador */
+        .external-display {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap; /* Permite que los elementos se envuelvan en móvil */
+            width: 100%; /* Ajustado a 100% de game-wrapper */
+            padding: 10px 20px;
+            margin-bottom: 10px;
+            background-color: #4b5563; /* Fondo oscuro elegante */
+            color: #f3f4f6;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            text-align: center; /* Centrado para el texto dentro de los divs */
+        }
+        
+        /* Estilos específicos para los elementos del external display en móvil */
+        @media (max-width: 768px) {
+            .external-display > div {
+                 width: 48%; /* Cada item toma casi la mitad del ancho */
+                 margin-bottom: 5px;
+                 font-size: 0.85rem;
+            }
+            #timer-display { width: 100%; font-size: 1.3rem; } /* El temporizador toma todo el ancho */
+        }
+
+
+        /* Agregamos una animación de pulso simple para Tailwind */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .animate-pulse {
+            animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+
+        .dining-table {
+            /* Simula una mesa vista desde arriba */
+            width: 100%; /* Ajustado a 100% de game-wrapper */
+            height: 95vh;
+            max-height: 650px; 
+            padding: 20px;
+            /* Fondo: Simulación de un MANTELL DE LINO CLARO */
+            background: #fcfcfc; 
+            border: 15px solid #a37f5d; /* Borde de madera oscura */
+            /* Sombra elegante y suave para dar profundidad */
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 20px; /* Esquinas redondeadas */
+            position: relative;
+            
+            /* Layout de rejilla para pregunta (arriba) y opciones (2x2 abajo) */
+            display: grid;
+            grid-template-areas: 
+                "internal-center internal-center"
+                "option1 option2"
+                "option3 option4";
+            
+            /* 1.8fr para la zona central, 1fr para las filas de platos */
+            grid-template-rows: 1.8fr 1fr 1fr; 
+            grid-template-columns: 1fr 1fr;
+            gap: 15px; /* Espacio más ajustado entre platos */
+        }
+        
+        /* Área Interna para Pregunta y Feedback */
+        .internal-center-area {
+            grid-area: internal-center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #e2e8f0; /* Color que contrasta ligeramente con el mantel */
+            border-radius: 10px;
+            border: 1px solid #cbd5e1; 
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            padding: 10px 15px; 
+            margin: 0 15px; 
+            text-align: center; 
+        }
+
+        /* Estilos del texto fuera de la mesa */
+        #high-score-display, #score-display, #combo-display {
+            font-size: 1.1rem;
+            color: #f3f4f6; 
+            font-weight: 600;
+        }
+        
+        /* Estilos específicos para Aciertos y Errores (para que el color Tailwind funcione) */
+        #attempts-display {
+            font-size: 1rem;
+        }
+        
+        /* Estilo específico para el temporizador, ahora fuera de la mesa */
+        #timer-display {
+            font-size: 1.5rem; 
+            font-weight: 800;
+            color: #ffffff; /* Por defecto blanco */
+        }
+
+        /* Estilo para la pregunta (la potencia) */
+        #question-area {
+            font-size: 3.5rem;
+            color: #3b82f6; 
+            font-weight: bold;
+            display: flex;
+            /* Alinea la base para que el exponente pueda flotar arriba */
+            align-items: flex-end; 
+            justify-content: center;
+            margin-top: 5px; 
+            /* Esto se usa para el mensaje de fin de juego */
+            min-height: 50px; 
+        }
+        
+        /* Estilo para el exponente pequeño */
+        .exponent {
+            font-size: 0.5em; /* Hace el texto más pequeño (50% de la base) */
+            line-height: 1; 
+            margin-left: -0.1em;
+            /* CORRECCIÓN FINAL MEJORADA: Se aumenta el valor negativo de 'top' para elevarlo más */
+            position: relative;
+            top: -1.3em; /* Ajustado para subirlo significativamente */
+            /* Se elimina vertical-align: super; para evitar conflictos */
+        }
+
+        /* Asignación de áreas y centralización de los platos (MÁS COMPACTO) */
+        #option-container-1 { grid-area: option1; justify-self: center; align-self: center; } 
+        #option-container-2 { grid-area: option2; justify-self: center; align-self: center; } 
+        #option-container-3 { grid-area: option3; justify-self: center; align-self: center; } 
+        #option-container-4 { grid-area: option4; justify-self: center; align-self: center; } 
+        
+        /* Estilo para el "plato de comida" (el botón) */
+        .plate-button {
+            width: 130px; 
+            height: 130px; 
+            border: 8px solid #cbd5e1; 
+            color: #1f2937; 
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border-radius: 50%; 
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3); 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Permite contenido multilinea */
+            text-align: center; 
+            line-height: 1.2;
+            padding: 5px;
+        }
+        
+        /* Estilo específico para el contenido multilinea del nivel FÁCIL */
+        .plate-button .easy-content {
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .plate-button .easy-result {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-top: 5px;
+        }
+
+
+        .plate-button:hover:not(:disabled) {
+            border-color: #fbbf24; /* Dorado al pasar el ratón */
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+            transform: scale(1.05);
+        }
+
+        .plate-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+            filter: grayscale(30%);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2); 
+        }
+
+        /* Mensajes de feedback */
+        #feedback-message {
+            text-align: center;
+            min-height: 40px;
+            font-size: 1.1rem;
+            margin-top: 5px; 
+            font-weight: 600;
+        }
+        
+        .correct {
+            color: #10b981; 
+        }
+
+        .incorrect {
+            color: #ef4444; 
+        }
+
+        /* Responsividad: Ajustes para pantallas pequeñas (móviles) */
+        @media (max-width: 768px) {
+            .dining-table {
+                height: auto;
+                grid-template-rows: auto 1fr 1fr;
+                gap: 10px;
+                border-width: 8px;
+            }
+
+            .internal-center-area {
+                 margin: 0 10px 10px 10px; 
+            }
+
+            #question-area {
+                font-size: 2.5rem;
+            }
+            
+            #timer-display {
+                font-size: 1.4rem;
+            }
+
+            .plate-button {
+                width: 100px;
+                height: 100px;
+                font-size: 1.1rem;
+                border-width: 4px;
+                box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+            }
+            
+            .plate-button .easy-content {
+                font-size: 0.7rem;
+            }
+            .plate-button .easy-result {
+                font-size: 1.2rem;
+            }
+        }
+        
+        /* Ajuste para que todos los botones quepan bien en una fila de escritorio */
+        @media (min-width: 640px) {
+             .menu-container .sm\:flex-row .level-button {
+                 flex: 1 1 20%; /* Permite 4 o 5 botones sin envolver inmediatamente */
+                 margin: 5px; /* Reduce el margen para ahorrar espacio */
+                 padding: 10px 15px;
+             }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="game-wrapper">
+        
+        <!-- ** PANTALLA DE MENÚ ** -->
+        <div id="menu-screen" class="menu-container">
+            <!-- Título y Subtítulo Personalizados -->
+            <h1 class="text-3xl font-extrabold text-gray-800 mb-2">Ferroviario en POTENCIA</h1>
+            <!-- SUBTÍTULO ACTUALIZADO -->
+            <p class="text-md text-gray-600 mb-6 font-semibold">Hola chicos/as, vuestro profe Miguel os encomienda esta misión súper secreta. Dice que sois los/as mejores matemáticos/as de toda Córdoba, ¡vosotras/os podéis, ¡ánimo!</p>
+            
+            <!-- CONTENEDOR DE BOTONES DE DIFICULTAD CON EL NUEVO NIVEL EXPERTO -->
+            <div class="mb-8 flex flex-col sm:flex-row flex-wrap justify-center items-center">
+                <button id="btn-easy" class="level-button bg-gray-200 text-green-700" onclick="selectDifficulty('easy')">
+                    FÁCIL <br><span class="text-sm font-normal">(200 Puntos)</span>
+                </button>
+                <button id="btn-medium" class="level-button bg-gray-200 text-yellow-700" onclick="selectDifficulty('medium')">
+                    MEDIO <br><span class="text-sm font-normal">(200 Puntos)</span>
+                </button>
+                <button id="btn-hard" class="level-button bg-gray-200 text-red-700" onclick="selectDifficulty('hard')">
+                    DIFÍCIL <br><span class="text-sm font-normal">(200 Puntos)</span>
+                </button>
+                <button id="btn-expert" class="level-button bg-gray-200 text-purple-700" onclick="selectDifficulty('expert')">
+                    EXPERTO <br><span class="text-sm font-normal">(400 Puntos)</span>
+                </button>
+            </div>
+            
+            <button id="start-game-button" class="w-full py-4 px-6 text-xl font-bold rounded-xl bg-green-500 text-white transition-all opacity-50 cursor-not-allowed" disabled onclick="startGame()">
+                COMENZAR
+            </button>
+        </div>
+
+        <!-- ** CONTENIDO PRINCIPAL DEL JUEGO (Oculto al inicio) ** -->
+        <div id="game-content" class="hidden w-full">
+
+            <!-- ** Botón de Salir (Volver al Menú) ** -->
+            <button onclick="showMenu()" class="w-full py-2 mb-4 text-md font-semibold rounded-lg bg-gray-600 text-white transition-all hover:bg-gray-700">
+                VOLVER AL MENÚ
+            </button>
+
+            <!-- **Área de Contadores FUERA de la mesa (External Display)** -->
+            <div class="external-display">
+                <!-- Máxima Puntuación -->
+                <div id="high-score-display">
+                    MÁXIMA PUNTUACIÓN: 0
+                </div>
+
+                <!-- Temporizador GLOBAL -->
+                <div id="timer-display">
+                    TIEMPO RESTANTE: 120s
+                </div>
+                
+                <!-- Marcador Actual -->
+                <div id="score-display">
+                    PUNTOS: 0
+                </div>
+                
+                <!-- Combo Display (NUEVO) -->
+                <div id="combo-display" class="text-yellow-400 font-bold">
+                    COMBO: x1 (+10)
+                </div>
+                
+                <!-- Contador de Aciertos y Errores (Separado para aprovechar el espacio) -->
+                <div id="attempts-display" class="flex justify-center items-center text-sm w-full mt-1 sm:w-auto sm:mt-0">
+                    <span id="successes-display" class="text-green-400 font-bold mr-4">ACIERTOS: 0</span>
+                    <!-- SE MOSTRARÁ EL LÍMITE DE ERRORES AL LADO DEL CONTADOR -->
+                    <span id="errors-display" class="text-red-400 font-bold">ERRORES: 0/4</span> 
+                </div>
+
+            </div>
+            
+            <!-- **La Mesa (Dining Table) que contiene la pregunta y las opciones** -->
+            <div class="dining-table">
+                
+                <!-- Área Interna para Pregunta y Feedback -->
+                <div class="internal-center-area">
+                    
+                    <!-- Área de la Pregunta (La potencia) -->
+                    <div id="question-area">
+                        <!-- La potencia se insertará aquí, e.g., 3² o el mensaje final -->
+                    </div>
+                    
+                    <!-- Mensaje de Feedback -->
+                    <div id="feedback-message">
+                        <!-- El mensaje de feedback aparecerá aquí temporalmente -->
+                    </div>
+                </div>
+
+                <!-- Contenedores de Opciones (Platos) -->
+                <div id="option-container-1" class="flex items-center justify-center"></div>
+                <div id="option-container-2" class="flex items-center justify-center"></div>
+                <div id="option-container-3" class="flex items-center justify-center"></div>
+                <div id="option-container-4" class="flex items-center justify-center"></div>
+
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game Configuration ---
+        const MAX_ERRORS = 4; // Límite de errores antes de perder el juego
+
+        // Configuración y variables del juego
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('mathPowerHighScore')) || 0; // Cargar high score
+        let successes = 0; // Contador de aciertos
+        let errors = 0;    // Contador de errores
+        let currentCombo = 0; // Contador de aciertos consecutivos (racha)
+        let currentPower = { base: 0, exponent: 0, result: 0, productString: "" }; // Almacena la potencia actual y su producto
+        let selectedDifficultyKey = null; 
+
+        // NUEVAS VARIABLES para gestionar la no repetición de preguntas
+        let allPossiblePowers = []; // El pool completo de potencias para el nivel
+        let availablePowers = []; // Potencias que quedan por preguntar
+        
+        // Define la configuración de dificultad: { maxResult, maxExponent, minExponent, time (global), numOptions, showProduct, targetScore }
+        const difficultySettings = {
+            // Se añade targetScore a todos los niveles para una lógica flexible
+            'easy': { maxResult: 50, maxExponent: 3, minExponent: 2, time: 120, numOptions: 2, showProduct: true, targetScore: 200 },
+            'medium': { maxResult: 80, maxExponent: 4, minExponent: 2, time: 120, numOptions: 3, showProduct: false, targetScore: 200 },
+            'hard': { maxResult: 120, maxExponent: 5, minExponent: 2, time: 120, numOptions: 4, showProduct: false, targetScore: 200 },
+            // Nivel EXPERTO con objetivo de 400 puntos
+            'expert': { maxResult: 300, maxExponent: 5, minExponent: 3, time: 120, numOptions: 4, showProduct: false, targetScore: 400 } 
+        };
+
+        let currentDifficulty = null; 
+
+        // Variables del temporizador GLOBAL
+        let globalTimer = 0; 
+        let globalIntervalId = null; 
+
+        // Paleta de colores para los 4 platos (colores pastel elegantes)
+        const plateColors = [
+            '#e1f5fe', // Azul pálido
+            '#fce4ec', // Rosa pálido
+            '#e8f5e9', // Verde menta
+            '#fff3e0'  // Crema pálido
+        ];
+
+        // Referencias a elementos
+        const scoreDisplay = document.getElementById('score-display');
+        const highScoreDisplay = document.getElementById('high-score-display'); 
+        const successesDisplay = document.getElementById('successes-display'); 
+        const errorsDisplay = document.getElementById('errors-display');       
+        const timerDisplay = document.getElementById('timer-display'); 
+        const questionArea = document.getElementById('question-area');
+        const comboDisplay = document.getElementById('combo-display'); 
+        const optionsContainerIds = [
+            'option-container-1', 
+            'option-container-2', 
+            'option-container-3', 
+            'option-container-4'
+        ];
+        const feedbackMessage = document.getElementById('feedback-message');
+        
+        /**
+         * Actualiza la visualización de la puntuación máxima.
+         */
+        function updateHighScoreDisplay() {
+            highScoreDisplay.textContent = `MÁXIMA PUNTUACIÓN: ${highScore}`;
+        }
+        
+        /**
+         * Muestra la pantalla de menú y oculta el contenido del juego.
+         * Detiene el temporizador si está activo.
+         */
+        function showMenu() {
+            stopGlobalTimer(); 
+            // Restaurar estado visual del temporizador
+            timerDisplay.classList.remove('animate-pulse', 'text-yellow-500', 'text-red-600');
+            timerDisplay.classList.add('text-white');
+            timerDisplay.textContent = `TIEMPO RESTANTE: 120s`;
+            
+            // Ocultar juego y mostrar menú
+            document.getElementById('game-content').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+
+            // Asegurar que el botón de inicio esté deshabilitado hasta que se seleccione una dificultad
+            const startButton = document.getElementById('start-game-button');
+            startButton.disabled = true;
+            startButton.classList.add('opacity-50', 'cursor-not-allowed');
+            startButton.classList.remove('hover:bg-green-700');
+            
+             // Quitar el resaltado de los botones del menú
+            document.querySelectorAll('.level-button').forEach(btn => {
+                btn.classList.remove('bg-yellow-500', 'ring-4', 'ring-yellow-700');
+                btn.classList.add('bg-gray-200');
+            });
+        }
+
+        /**
+         * Selecciona el nivel de dificultad y resalta el botón.
+         * @param {string} levelKey - La clave de dificultad ('easy', 'medium', 'hard', 'expert').
+         */
+        function selectDifficulty(levelKey) {
+            selectedDifficultyKey = levelKey;
+            
+            // Resaltar el botón seleccionado
+            document.querySelectorAll('.level-button').forEach(btn => {
+                btn.classList.remove('bg-yellow-500', 'ring-4', 'ring-yellow-700');
+                btn.classList.add('bg-gray-200');
+            });
+
+            const selectedBtn = document.getElementById(`btn-${levelKey}`);
+            selectedBtn.classList.add('bg-yellow-500', 'ring-4', 'ring-yellow-700');
+            selectedBtn.classList.remove('bg-gray-200');
+
+            // Habilitar el botón de inicio
+            const startButton = document.getElementById('start-game-button');
+            startButton.disabled = false;
+            startButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            startButton.classList.add('hover:bg-green-700');
+        }
+        
+        /**
+         * Genera el conjunto completo y único de potencias posibles para la dificultad actual.
+         * Almacena el conjunto en allPossiblePowers.
+         */
+        function generateAllPossiblePowers() {
+            allPossiblePowers = [];
+            const { maxResult, maxExponent, minExponent } = currentDifficulty;
+
+            // Bases de 2 a 10 (incluyendo 10)
+            for (let base = 2; base <= 10; base++) {
+                // Exponentes desde minExponent hasta maxExponent (inclusive)
+                for (let exponent = minExponent; exponent <= maxExponent; exponent++) {
+                    const result = Math.pow(base, exponent);
+                    
+                    if (result <= maxResult) {
+                        // Generar el string del producto (e.g., "3 x 3 x 3")
+                        const productString = Array(exponent).fill(base).join(' × ');
+
+                        allPossiblePowers.push({
+                            base: base,
+                            exponent: exponent,
+                            result: result,
+                            productString: productString,
+                        });
+                    }
+                }
+            }
+            // Mezclar la lista completa para asegurar aleatoriedad en el primer ciclo
+            allPossiblePowers.sort(() => Math.random() - 0.5);
+            console.log(`[Game Setup] Total potencias únicas generadas para ${selectedDifficultyKey}: ${allPossiblePowers.length}`);
+        }
+
+
+        /**
+         * Inicia el juego con la dificultad seleccionada.
+         */
+        function startGame() {
+            if (!selectedDifficultyKey) {
+                return;
+            }
+
+            // 1. Aplicar la configuración de dificultad seleccionada
+            currentDifficulty = difficultySettings[selectedDifficultyKey];
+            
+            // 1.1. Generar y cargar el pool de preguntas únicas
+            generateAllPossiblePowers();
+            // Clonar el pool completo para iniciar el juego (este es el que se vacía)
+            availablePowers = [...allPossiblePowers]; 
+
+            // 2. Ocultar menú y mostrar juego
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game-content').classList.remove('hidden');
+
+            // 3. Resetear contadores
+            score = 0;
+            successes = 0; 
+            errors = 0;
+            currentCombo = 0; // Reset combo when starting the game
+            
+            scoreDisplay.textContent = `PUNTOS: ${score}`;
+            successesDisplay.textContent = `ACIERTOS: ${successes}`; 
+            // ACTUALIZACIÓN: Mostrar el contador de errores con el límite
+            errorsDisplay.textContent = `ERRORES: ${errors}/${MAX_ERRORS}`; 
+            
+            // 4. Iniciar temporizador global
+            startGlobalTimer(); 
+
+            // 5. Mostrar puntuación máxima
+            updateHighScoreDisplay();
+
+            // 6. Generar la primera pregunta
+            generateNewQuestion(); 
+            
+            // 7. Limpiar feedback previo
+            feedbackMessage.textContent = '';
+        }
+
+        /**
+         * Función principal para generar una nueva pregunta de potencia.
+         * Selecciona una potencia única del pool disponible.
+         */
+        function generateNewQuestion() {
+            // Lógica para repetición: Si no quedan potencias disponibles, recargar el set
+            if (availablePowers.length === 0) {
+                console.log("[Game Logic] Potencias agotadas. Recargando el pool completo.");
+                availablePowers = [...allPossiblePowers];
+                // Re-mezclar el pool recargado para una nueva secuencia aleatoria
+                availablePowers.sort(() => Math.random() - 0.5); 
+                
+                // Comprobación de seguridad
+                if (availablePowers.length === 0) {
+                     questionArea.innerHTML = `<span style="font-size: 1.5rem; color: #ef4444;">¡Error! No hay potencias válidas.</span>`;
+                     disableAllButtons(true);
+                     return;
+                }
+            }
+
+            // Seleccionar un índice aleatorio de las potencias disponibles
+            const randomIndex = Math.floor(Math.random() * availablePowers.length);
+            
+            // 1. Tomar la potencia
+            const powerToUse = availablePowers[randomIndex];
+            
+            // 2. Removerla del array de disponibles (para que no se repita en este ciclo)
+            availablePowers.splice(randomIndex, 1);
+
+            // Almacenar la potencia actual (usando la potencia seleccionada)
+            currentPower = powerToUse; 
+            
+            // 3. Mostrar la pregunta con la estructura correcta para el exponente
+            // Formato: base <span class="exponent">exponent</span>
+            questionArea.innerHTML = `${currentPower.base}<span class="exponent">${currentPower.exponent}</span>`;
+            
+            // 4. Generar y mostrar las opciones (platos)
+            generateOptions(currentPower.result);
+
+            // 5. Limpiar feedback
+            feedbackMessage.textContent = '';
+            
+            // Asegurar que la visualización del combo sea visible
+            comboDisplay.classList.remove('hidden');
+            timerDisplay.classList.remove('hidden');
+        }
+
+        /**
+         * Genera las opciones de respuesta, incluyendo la correcta.
+         * @param {number} correctResult - El resultado correcto de la potencia.
+         */
+        function generateOptions(correctResult) {
+            const { numOptions, showProduct } = currentDifficulty;
+            let options = new Set();
+            options.add(correctResult); // La respuesta correcta siempre está incluida
+
+            // Generar respuestas incorrectas (distractores)
+            while (options.size < numOptions) {
+                let distractor;
+                
+                // Estrategia para distractores
+                const strategy = Math.random();
+
+                if (strategy < 0.4 && currentPower.base > 1 && currentPower.exponent > 1) { 
+                    // Error común: base * exponente (e.g., 3^2 = 3*2 = 6)
+                    distractor = currentPower.base * currentPower.exponent;
+                } else if (strategy < 0.6) {
+                    // Error común: potencia de base +1 o base -1
+                     distractor = Math.pow(currentPower.base + (Math.random() > 0.5 ? 1 : -1), currentPower.exponent);
+                } else {
+                    // Cerca de la respuesta correcta (entre -5 y +5, excluyendo 0)
+                    let offset = Math.floor(Math.random() * 10) - 5; 
+                    if (offset === 0) offset = 6; // Para asegurar que no sea el resultado
+                    distractor = correctResult + offset;
+                }
+                
+                // Asegurar que el distractor sea positivo, diferente de la respuesta correcta y no esté ya en el set
+                if (distractor > 0 && !options.has(distractor)) {
+                    options.add(distractor);
+                }
+            }
+
+            let optionArray = Array.from(options);
+            // Aleatorizar el array
+            optionArray.sort(() => Math.random() - 0.5);
+
+            // Limpiar y poblar contenedores de opciones
+            optionsContainerIds.forEach((id, index) => {
+                const container = document.getElementById(id);
+                container.innerHTML = ''; // Limpiar contenido previo
+
+                // Si hay una opción para este contenedor
+                if (index < numOptions) {
+                    const optionValue = optionArray[index];
+                    const isCorrect = optionValue === correctResult;
+
+                    // Crear el botón
+                    const button = document.createElement('button');
+                    button.className = 'plate-button';
+                    // Asignar color pastel de fondo
+                    button.style.backgroundColor = plateColors[index % plateColors.length];
+                    button.setAttribute('data-result', optionValue);
+                    button.onclick = () => checkAnswer(optionValue, isCorrect, button);
+                    
+                    // Si es nivel FÁCIL, mostrar el producto y el resultado
+                    if (showProduct) {
+                        button.innerHTML = `
+                            <div class="easy-content">
+                                <span>${currentPower.productString}</span>
+                                <span class="easy-result">= ${optionValue}</span>
+                            </div>
+                        `;
+                    } else {
+                        // Nivel MEDIO/DIFÍCIL/EXPERTO, solo el resultado
+                        button.textContent = optionValue;
+                    }
+
+
+                    container.appendChild(button);
+                } else {
+                    // Si el nivel tiene menos de 4 opciones, dejar los contenedores extra vacíos.
+                }
+            });
+        }
+
+        /**
+         * Verifica la respuesta seleccionada por el usuario.
+         * @param {number} selectedValue - El resultado seleccionado por el usuario.
+         * @param {boolean} isCorrect - Si el valor seleccionado es el resultado correcto.
+         * @param {HTMLElement} clickedButton - El botón (plato) que fue presionado.
+         */
+        function checkAnswer(selectedValue, isCorrect, clickedButton) {
+            
+            // 1. Deshabilitar todos los botones inmediatamente
+            disableAllButtons(true);
+            
+            // 2. Mostrar feedback visual
+            if (isCorrect) {
+                // Respuesta correcta
+                feedbackMessage.textContent = '¡Correcto! Sigue así.';
+                feedbackMessage.className = 'correct';
+                clickedButton.style.borderColor = '#10b981'; // Borde verde
+                clickedButton.style.boxShadow = '0 0 20px rgba(16, 185, 129, 0.7)'; // Sombra verde
+                
+                // 3. Actualizar puntuación y combo
+                successes++;
+                currentCombo++;
+                // Puntuación base es 10, multiplicada por el combo (mínimo 1)
+                const comboMultiplier = currentCombo > 0 ? currentCombo : 1;
+                const pointsGained = 10 * comboMultiplier;
+                score += pointsGained; 
+                
+                // Actualizar displays
+                successesDisplay.textContent = `ACIERTOS: ${successes}`; 
+                scoreDisplay.textContent = `PUNTOS: ${score}`;
+                comboDisplay.textContent = `COMBO: x${comboMultiplier} (+${pointsGained})`;
+                comboDisplay.classList.add('text-yellow-400', 'animate-pulse'); // Pulso amarillo para combo
+
+                // Actualizar Puntuación Máxima si aplica
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('mathPowerHighScore', highScore);
+                    updateHighScoreDisplay();
+                }
+
+            } else {
+                // Respuesta incorrecta
+                errors++; // INCREMENTAR CONTADOR DE ERRORES
+
+                feedbackMessage.textContent = `¡Error! La respuesta correcta era ${currentPower.result}.`;
+                feedbackMessage.className = 'incorrect';
+                clickedButton.style.borderColor = '#ef4444'; // Borde rojo
+                clickedButton.style.boxShadow = '0 0 20px rgba(239, 68, 68, 0.7)'; // Sombra roja
+                
+                // 3. Resetear combo
+                currentCombo = 0; // Combo roto
+                
+                // Actualizar displays
+                // ACTUALIZACIÓN: Mostrar el contador de errores con el límite
+                errorsDisplay.textContent = `ERRORES: ${errors}/${MAX_ERRORS}`; 
+                comboDisplay.textContent = `COMBO: x1 (+10)`; // Volver a combo base
+                comboDisplay.classList.remove('text-yellow-400', 'animate-pulse'); // Quitar pulso
+                comboDisplay.classList.add('text-yellow-400'); // Asegurar color
+
+                // Resaltar la respuesta correcta para el aprendizaje
+                highlightCorrectAnswer(currentPower.result);
+                
+                // **** NUEVA LÓGICA: FIN DEL JUEGO POR ERRORES ****
+                if (errors >= MAX_ERRORS) {
+                    setTimeout(() => endGame('errors'), 1000);
+                    return; // Salir de la función para evitar la siguiente pregunta
+                }
+            }
+
+            // 4. Esperar un momento y generar la siguiente pregunta
+            setTimeout(() => {
+                // Comprobar si se alcanzó el objetivo de puntos (AHORA ES DINÁMICO)
+                if (score >= currentDifficulty.targetScore) {
+                    endGame('win');
+                } else {
+                    // Si el juego continúa, generar la siguiente pregunta y habilitar botones
+                    generateNewQuestion();
+                    disableAllButtons(false); 
+                }
+            }, 1000); // 1 segundo para ver el feedback
+        }
+
+        /**
+         * Resalta el botón que contiene la respuesta correcta después de un error.
+         * @param {number} correctResult - El resultado correcto.
+         */
+        function highlightCorrectAnswer(correctResult) {
+            const allButtons = document.querySelectorAll('.plate-button');
+            allButtons.forEach(button => {
+                if (parseInt(button.getAttribute('data-result')) === correctResult) {
+                    button.style.borderColor = '#3b82f6'; // Borde azul (color de la pregunta)
+                    button.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.7)';
+                }
+            });
+        }
+
+        /**
+         * Deshabilita o habilita todos los botones de opción.
+         * @param {boolean} disabled - `true` para deshabilitar, `false` para habilitar.
+         */
+        function disableAllButtons(disabled) {
+            document.querySelectorAll('.plate-button').forEach(button => {
+                button.disabled = disabled;
+                // Si se habilita, restaurar el color de borde predeterminado
+                if (!disabled) {
+                    button.style.borderColor = '#cbd5e1'; 
+                    button.style.boxShadow = '0 8px 15px rgba(0, 0, 0, 0.3)';
+                }
+            });
+        }
+
+
+        // --- Global Timer Logic ---
+
+        /**
+         * Inicia o reinicia el temporizador global.
+         */
+        function startGlobalTimer() {
+            stopGlobalTimer(); // Asegura que no haya intervalos duplicados
+            globalTimer = currentDifficulty.time;
+            timerDisplay.textContent = `TIEMPO RESTANTE: ${globalTimer}s`;
+
+            // Resetear colores del temporizador
+            timerDisplay.classList.remove('animate-pulse', 'text-yellow-500', 'text-red-600');
+            timerDisplay.classList.add('text-white');
+
+            globalIntervalId = setInterval(() => {
+                globalTimer--;
+                timerDisplay.textContent = `TIEMPO RESTANTE: ${globalTimer}s`;
+
+                // Actualizar feedback visual por tiempo
+                if (globalTimer <= 10 && globalTimer > 5) {
+                    timerDisplay.classList.remove('text-white');
+                    timerDisplay.classList.add('text-yellow-500');
+                } else if (globalTimer <= 5) {
+                    timerDisplay.classList.remove('text-yellow-500');
+                    timerDisplay.classList.add('text-red-600', 'animate-pulse');
+                }
+
+                if (globalTimer <= 0) {
+                    endGame('timeup');
+                }
+            }, 1000);
+        }
+
+        /**
+         * Detiene el temporizador global.
+         */
+        function stopGlobalTimer() {
+            if (globalIntervalId !== null) {
+                clearInterval(globalIntervalId);
+                globalIntervalId = null;
+            }
+        }
+
+        // --- Game End Logic ---
+
+        /**
+         * Finaliza el juego, detiene el temporizador y muestra el mensaje final.
+         * @param {string} reason - La razón del fin del juego ('win', 'timeup', o 'errors').
+         */
+        function endGame(reason) {
+            stopGlobalTimer();
+            disableAllButtons(true); // Deshabilitar botones de opción
+
+            // Limpiar los platos y feedback
+            optionsContainerIds.forEach(id => {
+                document.getElementById(id).innerHTML = '';
+            });
+            feedbackMessage.textContent = '';
+            
+            let message = '';
+            let messageColor = '';
+
+            if (reason === 'win') {
+                // Se utiliza currentDifficulty.targetScore en el mensaje
+                message = `¡MISIÓN CUMPLIDA! Alcanzaste ${score} puntos. ¡Sois la élite de las matemáticas!`;
+                messageColor = '#10b981'; // Green
+            } else if (reason === 'timeup') {
+                message = `¡TIEMPO AGOTADO! Tu puntuación final es ${score}. ¡Inténtalo de nuevo, ánimo!`;
+                messageColor = '#ef4444'; // Red
+            } else if (reason === 'errors') {
+                 // MENSAJE DE FIN DE JUEGO POR ERRORES
+                 message = `¡HAS COMETIDO ${MAX_ERRORS} ERRORES! Misión fallida. Puntuación final: ${score}.`;
+                 messageColor = '#ef4444'; // Red
+            } else {
+                 message = `Juego terminado. Puntuación final: ${score}.`;
+                 messageColor = '#1f2937';
+            }
+
+            // Mostrar mensaje final en el área de preguntas
+            questionArea.innerHTML = `<span style="font-size: 1.5rem; color: ${messageColor};">${message}</span>`;
+            
+            // Ocultar combo y temporizador
+            comboDisplay.classList.add('hidden');
+            timerDisplay.classList.add('hidden');
+        }
+
+
+        // --- Startup ---
+        
+        // Ejecutar cuando la página carga: muestra el menú e inicializa la puntuación máxima
+        document.addEventListener('DOMContentLoaded', () => {
+            updateHighScoreDisplay();
+            showMenu(); // Asegura que el menú sea la primera pantalla visible
+        });
+    </script>
+</body>
+</html>

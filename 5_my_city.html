@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My City - English Learning</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente amigable para niños -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #e0f2fe; /* Sky blue background */
+            background-image: radial-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: hidden; /* Prevent scrolling during game */
+        }
+        
+        /* Animaciones Generales */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .avatar-float { animation: float 3s ease-in-out infinite; }
+        .avatar-float-delayed { animation: float 3s ease-in-out infinite; animation-delay: 1.5s; }
+
+        .correct-input {
+            border-color: #4ade80 !important;
+            background-color: #dcfce7 !important;
+            color: #15803d !important;
+        }
+
+        .wrong-input {
+            border-color: #f87171 !important;
+            background-color: #fee2e2 !important;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* CARD HOVER EFFECTS */
+        .game-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .game-card:hover:not(.locked) {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            cursor: pointer;
+        }
+        .locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(0.8);
+        }
+
+        /* Inputs Game 1 */
+        .fill-blank {
+            border: none;
+            border-bottom: 3px dashed #6366f1;
+            outline: none;
+            text-align: center;
+            font-weight: bold;
+            color: #4f46e5;
+            background: transparent;
+            transition: all 0.3s;
+            width: 150px;
+            font-size: 1.25rem;
+        }
+        
+        .fill-blank-full {
+            width: 90%;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 8px;
+            text-align: center;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            background: #f8fafc;
+        }
+        .fill-blank-full:focus {
+            border-color: #6366f1;
+            background: #fff;
+        }
+
+        /* --- GAME 2: TRAFFIC CONTROL STYLES (NEW) --- */
+        .game2-scene {
+            position: relative;
+            width: 100%;
+            height: 450px; /* Taller scene */
+            background: #a5d6a7; /* Grass */
+            overflow: hidden;
+            border-radius: 20px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            perspective: 600px;
+        }
+
+        /* Improved Road Connections */
+        .road-y {
+            position: absolute;
+            bottom: -20px; /* Extends below view to avoid gaps */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px; /* Wider road */
+            height: 180px;
+            background: #546E7A;
+            z-index: 1;
+            border-left: 8px solid #FFF; /* Curb */
+            border-right: 8px solid #FFF;
+        }
+        
+        .road-left {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            width: 140px;
+            height: 400px;
+            background: #546E7A;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(-40deg);
+            z-index: 1;
+            border-left: 8px solid #FFF;
+            border-right: 8px solid #FFF;
+        }
+
+        .road-right {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            width: 140px;
+            height: 400px;
+            background: #546E7A;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(40deg);
+            z-index: 1;
+            border-left: 8px solid #FFF;
+            border-right: 8px solid #FFF;
+        }
+
+        /* Interactive Signs */
+        .road-sign {
+            position: absolute;
+            bottom: 280px;
+            padding: 10px 25px;
+            color: white;
+            font-weight: 800;
+            font-size: 2rem;
+            border-radius: 12px;
+            border: 4px solid white;
+            z-index: 20; /* High z-index for clicking */
+            box-shadow: 0 8px 0 rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+        }
+        .road-sign:hover {
+            transform: scale(1.1) rotate(0deg) !important;
+            box-shadow: 0 12px 0 rgba(0,0,0,0.15);
+            bottom: 285px;
+        }
+        .road-sign:active {
+            transform: scale(0.95) !important;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+            bottom: 275px;
+        }
+
+        .sign-left { left: 15%; background: #3B82F6; transform: rotate(-10deg); }
+        .sign-right { right: 15%; background: #10B981; transform: rotate(10deg); }
+
+        /* REALISTIC BUS STYLES */
+        .bus-card {
+            position: absolute;
+            bottom: 40px; /* Sits on the road */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px; 
+            height: 150px;
+            background: #FFC107; /* School Bus Yellow */
+            border-radius: 20px 20px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            box-shadow: -10px 10px 20px rgba(0,0,0,0.3); /* Side shadow for depth */
+            transition: transform 0.1s;
+            border: 2px solid #D97706;
+        }
+
+        /* Bus Roof detail */
+        .bus-roof {
+            width: 100%;
+            height: 15px;
+            background: #F59E0B;
+            border-radius: 18px 18px 0 0;
+            border-bottom: 2px solid #D97706;
+        }
+
+        /* Windshield */
+        .bus-window {
+            width: 92%;
+            height: 60px;
+            background: linear-gradient(135deg, #E0F2FE 0%, #BFDBFE 100%);
+            border: 4px solid #333;
+            margin-top: 5px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 800;
+            color: #1E293B;
+            font-size: 1.4rem;
+            padding: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+        /* Glare on window */
+        .bus-window::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 40%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+            transform: skewX(-20deg);
+        }
+
+        .bus-grill {
+            width: 70%;
+            height: 25px;
+            background: repeating-linear-gradient(
+                90deg,
+                #333,
+                #333 4px,
+                #555 4px,
+                #555 8px
+            );
+            margin-top: 5px;
+            border-radius: 4px;
+            border: 2px solid #333;
+        }
+
+        .bus-lights {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+            position: absolute;
+            bottom: 25px;
+        }
+        .light { 
+            width: 18px; 
+            height: 18px; 
+            border-radius: 50%; 
+            background: #EF4444; 
+            border: 2px solid #7F1D1D; 
+            box-shadow: inset 2px 2px 2px rgba(255,255,255,0.4);
+        }
+
+        .bus-bumper {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 15px;
+            background: #94A3B8; /* Chrome bumper */
+            border-radius: 4px;
+            border: 2px solid #475569;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .bus-wheels-container {
+            position: absolute;
+            bottom: -12px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 5px;
+            z-index: -1; /* Behind the bumper/body */
+        }
+        .bus-wheel {
+            width: 30px;
+            height: 30px;
+            background: #1F2937;
+            border-radius: 5px;
+            border: 4px solid #000;
+        }
+
+        .bus-mirror {
+            position: absolute;
+            top: 40px;
+            width: 15px;
+            height: 25px;
+            background: #F59E0B;
+            border: 2px solid #333;
+            z-index: 11;
+        }
+        .mirror-left { left: -15px; border-radius: 5px 0 0 5px; }
+        .mirror-right { right: -15px; border-radius: 0 5px 5px 0; }
+
+
+        /* Obstacles */
+        .obstacle {
+            position: absolute;
+            font-size: 5rem;
+            z-index: 30; /* Higher than signs (20) */
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.3s;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3));
+        }
+        .obs-left { top: 180px; left: 18%; } /* Adjusted position */
+        .obs-right { top: 180px; right: 18%; }
+        .obstacle.visible { opacity: 1; transform: scale(1.1); }
+
+        /* Feedback Icons (X and Tick) */
+        .feedback-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 8rem;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .feedback-icon.visible {
+            animation: popInFeedback 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popInFeedback {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        /* Driving Animations */
+        .drive-left-success { animation: driveLeftSuccess 1s forwards cubic-bezier(0.45, 0, 0.55, 1); }
+        @keyframes driveLeftSuccess {
+            to { transform: translate(-300px, -400px) rotate(-40deg) scale(0.5); opacity: 0; }
+        }
+
+        .drive-right-success { animation: driveRightSuccess 1s forwards cubic-bezier(0.45, 0, 0.55, 1); }
+        @keyframes driveRightSuccess {
+            to { transform: translate(300px, -400px) rotate(40deg) scale(0.5); opacity: 0; }
+        }
+
+        .drive-left-crash { animation: driveLeftCrash 0.6s forwards; }
+        @keyframes driveLeftCrash {
+            0% { transform: translateX(-50%); }
+            50% { transform: translate(-140px, -120px) rotate(-20deg); }
+            60% { transform: translate(-140px, -120px) rotate(-20deg) translateY(-5px); } /* Bump */
+            100% { transform: translate(-140px, -120px) rotate(-20deg); }
+        }
+
+        .drive-right-crash { animation: driveRightCrash 0.6s forwards; }
+        @keyframes driveRightCrash {
+            0% { transform: translateX(-50%); }
+            50% { transform: translate(40px, -120px) rotate(20deg); } /* adjusted translate X */
+            60% { transform: translate(40px, -120px) rotate(20deg) translateY(-5px); }
+            100% { transform: translate(40px, -120px) rotate(20deg); }
+        }
+
+
+        /* --- GAME 3: RUNNER STYLES UPDATED --- */
+        #game3-container {
+            perspective: 500px; 
+            perspective-origin: 50% 30%; 
+            width: 100%;
+            height: 600px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 40%, #81C784 40%, #4CAF50 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .road-plane {
+            position: absolute;
+            bottom: -50px; 
+            left: -50%; 
+            width: 200%;
+            height: 120%;
+            background: #455A64; 
+            transform: rotateX(70deg); 
+            transform-origin: bottom center;
+            z-index: 1;
+        }
+
+        .road-lines {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30%; 
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 48%, #FFF 48%, #FFF 52%, transparent 52%),
+                repeating-linear-gradient(0deg, transparent 0, transparent 100px, rgba(255,255,255,0.4) 100px, rgba(255,255,255,0.4) 200px);
+            background-size: 100% 200px;
+            border-left: 15px solid #FFF;
+            border-right: 15px solid #FFF;
+            animation: road-rush 0.4s linear infinite; 
+        }
+
+        @keyframes road-rush {
+            from { background-position: 0 0; }
+            to { background-position: 0 200px; } 
+        }
+
+        .lane-marker {
+            position: absolute;
+            bottom: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid white;
+            opacity: 0.5;
+            transition: all 0.2s;
+            transform: translateX(-50%);
+            z-index: 50; 
+        }
+        .lane-marker.active {
+            background: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 15px white;
+            opacity: 1;
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        .runner-door {
+            position: absolute;
+            bottom: 45%; 
+            left: 50%;
+            transform: translate(-50%, 0);
+            width: 120px;
+            height: 180px;
+            background: #FFF;
+            border: 6px solid #333;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            opacity: 0; 
+            transform-style: preserve-3d;
+        }
+
+        .runner-door-header {
+            width: 100%;
+            background: #333;
+            color: white;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px;
+            position: absolute;
+            top: 0;
+        }
+
+        .runner-player {
+            position: absolute;
+            bottom: 20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200; 
+            transition: left 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 140px; 
+            height: 210px;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));
+        }
+        
+        .bounce-run {
+            animation: run-bounce 0.35s infinite alternate ease-in-out;
+        }
+        @keyframes run-bounce {
+            from { transform: translateX(-50%) translateY(0) rotate(1deg); }
+            to { transform: translateX(-50%) translateY(-15px) rotate(-1deg); }
+        }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-6xl mx-auto">
+        <!-- Content injected by JS -->
+    </div>
+
+    <script>
+        // --- DATA & CONFIG ---
+        
+        const vocabulary = [
+            { id: 'museum', name: 'museum', emoji: '🏛️', bg: 'bg-orange-100' },
+            { id: 'supermarket', name: 'supermarket', emoji: '🛒', bg: 'bg-green-100' },
+            { id: 'shopping centre', name: 'shopping centre', emoji: '🛍️', bg: 'bg-pink-100' },
+            { id: 'square', name: 'square', emoji: '⛲', bg: 'bg-stone-200' },
+            { id: 'town hall', name: 'town hall', emoji: '🏫', bg: 'bg-yellow-100' },
+            { id: 'post office', name: 'post office', emoji: 'mj', bg: 'bg-blue-100' }, 
+            { id: 'theatre', name: 'theatre', emoji: '🎭', bg: 'bg-purple-100' },
+            { id: 'bus station', name: 'bus station', emoji: '🚌', bg: 'bg-red-100' },
+            { id: 'hospital', name: 'hospital', emoji: '🏥', bg: 'bg-teal-100' },
+            { id: 'park', name: 'park', emoji: '🌳', bg: 'bg-emerald-100' },
+            { id: 'hotel', name: 'hotel', emoji: '🏨', bg: 'bg-indigo-100' }
+        ];
+
+        // GAME 2 DATA: Subjects mapped to correct answer ('was' or 'were')
+        const grammarGameData = [
+            { text: "I", correct: "was", type: "pronoun" },
+            { text: "He", correct: "was", type: "pronoun" },
+            { text: "She", correct: "was", type: "pronoun" },
+            { text: "It", correct: "was", type: "pronoun" },
+            { text: "We", correct: "were", type: "pronoun" },
+            { text: "You", correct: "were", type: "pronoun" },
+            { text: "They", correct: "were", type: "pronoun" },
+            { text: "My friend", correct: "was", type: "noun" },
+            { text: "The cars", correct: "were", type: "noun" },
+            { text: "The cinema", correct: "was", type: "noun" },
+            { text: "The shops", correct: "were", type: "noun" },
+            { text: "My parents", correct: "were", type: "noun" },
+            { text: "The school", correct: "was", type: "noun" },
+            { text: "You and I", correct: "were", type: "complex" }
+        ];
+
+        // Estado de la aplicación
+        let state = {
+            view: 'menu', 
+            userAvatar: 'boy', 
+            game1: {
+                level: 1, 
+                placeLeft: null, 
+                placeRight: null,
+                characters: 'both', 
+                feedback: ''
+            },
+            game2: {
+                active: false,
+                currentCard: null,
+                score: 0,
+                correctCount: 0,
+                errorCount: 0,
+                totalQuestions: 30,
+                currentQuestionIndex: 0,
+                feedback: '',
+                streak: 0,
+                animationClass: '',
+                showObstacle: null, // 'left', 'right' or null
+                feedbackIcon: null // 'correct' or 'wrong'
+            },
+            game3: {
+                active: false,
+                score: 0,
+                maxScore: 20,
+                lane: 1, 
+                doorZ: 0, 
+                speed: 0.5, 
+                doors: [], 
+                targetWord: null,
+                previousTargetId: null,
+                gameOver: false,
+                win: false,
+                animationId: null
+            }
+        };
+
+        // --- COMPONENTS (Avatars & UI) ---
+
+        const BoyAvatar = (className = "h-32") => `
+            <svg class="${className} drop-shadow-lg" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M50 15 C40 10 30 15 25 25 C25 25 20 40 25 45 C25 45 20 45 22 55 L78 55 C80 45 75 45 75 45 C80 40 75 25 75 25 C70 15 60 10 50 15 Z" fill="#5D4037"/>
+                <circle cx="50" cy="40" r="18" fill="#FFCCBC"/>
+                <circle cx="44" cy="38" r="2" fill="#1F2937"/>
+                <circle cx="56" cy="38" r="2" fill="#1F2937"/>
+                <path d="M45 48 Q50 52 55 48" stroke="#1F2937" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M30 60 Q50 55 70 60 L75 110 L25 110 Z" fill="#3B82F6"/>
+                <path d="M30 60 L20 90" stroke="#FFCCBC" stroke-width="8" stroke-linecap="round"/>
+                <path d="M70 60 L80 90" stroke="#FFCCBC" stroke-width="8" stroke-linecap="round"/>
+                <path d="M25 110 L75 110 L75 140 L50 130 L25 140 Z" fill="#1F2937"/>
+                <path d="M35 140 L35 180" stroke="#FFCCBC" stroke-width="8" stroke-linecap="round"/>
+                <path d="M65 140 L65 180" stroke="#FFCCBC" stroke-width="8" stroke-linecap="round"/>
+                <path d="M28 180 L42 180 L42 190 L28 190 Z" fill="#EF4444"/>
+                <path d="M58 180 L72 180 L72 190 L58 190 Z" fill="#EF4444"/>
+            </svg>
+        `;
+
+        const GirlAvatar = (className = "h-32") => `
+            <svg class="${className} drop-shadow-lg" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="20" cy="30" r="10" fill="#F59E0B"/>
+                <path d="M20 30 Q10 60 15 70" stroke="#F59E0B" stroke-width="6"/>
+                <path d="M50 15 C40 10 30 15 25 25 C25 25 20 40 25 45 C25 45 20 45 22 55 L78 55 C80 45 75 45 75 45 C80 40 75 25 75 25 C70 15 60 10 50 15 Z" fill="#F59E0B"/>
+                <circle cx="50" cy="40" r="18" fill="#FFCCBC"/>
+                <circle cx="44" cy="38" r="2" fill="#1F2937"/>
+                <circle cx="56" cy="38" r="2" fill="#1F2937"/>
+                <path d="M45 48 Q50 52 55 48" stroke="#1F2937" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M35 58 L65 58 L80 130 L20 130 Z" fill="#EC4899"/>
+                <path d="M35 58 L25 80" stroke="#FFCCBC" stroke-width="7" stroke-linecap="round"/>
+                <path d="M65 58 L75 80" stroke="#FFCCBC" stroke-width="7" stroke-linecap="round"/>
+                <path d="M40 130 L40 180" stroke="#FFCCBC" stroke-width="7" stroke-linecap="round"/>
+                <path d="M60 130 L60 180" stroke="#FFCCBC" stroke-width="7" stroke-linecap="round"/>
+                <path d="M33 180 L47 180 L47 190 L33 190 Z" fill="#8B5CF6"/>
+                <path d="M53 180 L67 180 L67 190 L53 190 Z" fill="#8B5CF6"/>
+            </svg>
+        `;
+
+        const RunnerAvatar = (type, className = "h-32") => {
+            const colors = type === 'girl' 
+                ? { shirt: '#EC4899', hair: '#F59E0B', pants: '#EC4899' } 
+                : { shirt: '#3B82F6', hair: '#5D4037', pants: '#1F2937' };
+
+            return `
+            <svg class="${className}" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="35" r="22" fill="${colors.hair}"/>
+                ${type === 'girl' ? '<path d="M50 35 Q30 90 50 100" stroke="#F59E0B" stroke-width="14" stroke-linecap="round"/>' : ''}
+                ${type === 'girl' 
+                    ? `<path d="M30 55 L70 55 L85 140 L15 140 Z" fill="${colors.shirt}"/>` 
+                    : `<path d="M25 55 Q50 50 75 55 L80 110 L20 110 Z" fill="${colors.shirt}"/> <path d="M20 110 L80 110 L80 145 L50 135 L20 145 Z" fill="${colors.pants}"/>` 
+                }
+                <path d="M20 65 L10 100" stroke="#FFCCBC" stroke-width="10" stroke-linecap="round"/>
+                <path d="M80 65 L90 100" stroke="#FFCCBC" stroke-width="10" stroke-linecap="round"/>
+                <path d="M35 140 L35 180" stroke="#FFCCBC" stroke-width="10" stroke-linecap="round"/>
+                <path d="M65 140 L65 180" stroke="#FFCCBC" stroke-width="10" stroke-linecap="round"/>
+            </svg>`;
+        };
+
+        function renderAvatars(chars, className = "") {
+            let html = '';
+            if (chars === 'boy' || chars === 'both') {
+                html += `<div class="avatar-float ${className} -mr-4 z-10">${BoyAvatar("h-32 w-16")}</div>`;
+            }
+            if (chars === 'girl' || chars === 'both') {
+                html += `<div class="avatar-float-delayed ${className} -ml-4 z-0">${GirlAvatar("h-32 w-16")}</div>`;
+            }
+            return `<div class="flex justify-center items-end">${html}</div>`;
+        }
+
+        // --- MENU VIEW ---
+        function renderMenu() {
+            return `
+                <div class="flex flex-col items-center animate-fade-in">
+                    <header class="flex items-center gap-6 mb-12 bg-white p-8 rounded-[2rem] shadow-xl border-b-8 border-sky-300 transform hover:scale-105 transition duration-300">
+                        <h1 class="text-7xl font-extrabold text-sky-600 tracking-wider" style="text-shadow: 2px 2px 0px #bae6fd;">My City</h1>
+                        <div class="flex items-end">
+                            ${BoyAvatar("h-24 w-12")}
+                            ${GirlAvatar("h-24 w-12")}
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl px-4">
+                        
+                        <!-- CARD 1: City Places -->
+                        <div onclick="showLevelSelect()" class="game-card bg-white rounded-3xl p-6 flex flex-col items-center text-center shadow-lg border-b-8 border-green-400 group relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-3 bg-green-400"></div>
+                            <div class="bg-green-100 p-6 rounded-full mb-6 group-hover:bg-green-200 transition transform group-hover:rotate-12">
+                                <i data-lucide="map-pin" class="w-16 h-16 text-green-600"></i>
+                            </div>
+                            <h2 class="text-3xl font-bold text-gray-800 mb-2">City Places</h2>
+                            <p class="text-gray-500 font-medium">Vocabulary & Sentences</p>
+                            <button class="mt-6 bg-green-500 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-green-600 transition shadow-md">PLAY</button>
+                        </div>
+
+                        <!-- CARD 2: TRAFFIC CONTROL (UNLOCKED) -->
+                        <div onclick="initGame2()" class="game-card bg-white rounded-3xl p-6 flex flex-col items-center text-center shadow-lg border-b-8 border-indigo-400 group relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-3 bg-indigo-400"></div>
+                            <div class="bg-indigo-100 p-6 rounded-full mb-6 group-hover:bg-indigo-200 transition transform group-hover:-rotate-12">
+                                <i data-lucide="traffic-cone" class="w-16 h-16 text-indigo-600"></i>
+                            </div>
+                            <h2 class="text-3xl font-bold text-gray-800 mb-2">Traffic Control</h2>
+                            <p class="text-gray-500 font-medium">Was or Were?</p>
+                            <button class="mt-6 bg-indigo-500 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-indigo-600 transition shadow-md">PLAY</button>
+                        </div>
+
+                        <!-- CARD 3: CITY RUN -->
+                        <div onclick="startGame3Setup()" class="game-card bg-white rounded-3xl p-6 flex flex-col items-center text-center shadow-lg border-b-8 border-orange-400 group relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-3 bg-orange-400"></div>
+                            <div class="bg-orange-100 p-6 rounded-full mb-6 group-hover:bg-orange-200 transition transform group-hover:scale-110">
+                                <i data-lucide="zap" class="w-16 h-16 text-orange-600"></i>
+                            </div>
+                            <h2 class="text-3xl font-bold text-gray-800 mb-2">City Run</h2>
+                            <p class="text-gray-500 font-medium">Super Fast Speed!</p>
+                            <button class="mt-6 bg-orange-500 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-orange-600 transition shadow-md">START RACE</button>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GAME 2 LOGIC (TRAFFIC CONTROL) ---
+
+        function initGame2() {
+            state.view = 'game2';
+            state.game2.score = 0;
+            state.game2.correctCount = 0;
+            state.game2.errorCount = 0;
+            state.game2.currentQuestionIndex = 0;
+            state.game2.feedback = '';
+            state.game2.streak = 0;
+            state.game2.animationClass = '';
+            state.game2.showObstacle = null;
+            state.game2.feedbackIcon = null;
+            pickCardGame2();
+            render();
+        }
+
+        function pickCardGame2() {
+            const pool = grammarGameData;
+            let nextCard = pool[Math.floor(Math.random() * pool.length)];
+            
+            if (state.game2.currentCard && state.game2.currentCard.text === nextCard.text) {
+                nextCard = pool[Math.floor(Math.random() * pool.length)];
+            }
+            
+            state.game2.currentCard = nextCard;
+            state.game2.animationClass = ''; 
+            state.game2.showObstacle = null;
+            state.game2.feedbackIcon = null;
+        }
+
+        function handleGame2Input(choice) {
+            if (!state.game2.currentCard) return;
+
+            const correct = state.game2.currentCard.correct;
+            const isCorrect = choice === correct;
+
+            const cardEl = document.getElementById('g2-card');
+
+            // Increment question count immediately
+            state.game2.currentQuestionIndex++;
+
+            if (isCorrect) {
+                // Scoring
+                state.game2.streak++;
+                const bonus = state.game2.streak > 1 ? (state.game2.streak - 1) : 0;
+                state.game2.score += (10 + bonus);
+                state.game2.correctCount++;
+                
+                state.game2.feedback = `<span class="text-green-600 font-bold">Great! ${state.game2.currentCard.text} ${correct}. (+${10+bonus})</span>`;
+                
+                // Animate SUCCESS drive
+                state.game2.animationClass = choice === 'was' ? 'drive-left-success' : 'drive-right-success';
+                state.game2.showObstacle = null;
+                state.game2.feedbackIcon = 'correct'; // Show TICK
+                
+                render(); 
+
+                setTimeout(() => {
+                    if (state.game2.currentQuestionIndex >= state.game2.totalQuestions) {
+                        state.game2.win = true;
+                        render();
+                    } else {
+                        pickCardGame2();
+                        render();
+                    }
+                }, 1000); // Wait for drive animation
+
+            } else {
+                state.game2.streak = 0;
+                state.game2.errorCount++;
+                state.game2.feedback = `<span class="text-red-500 font-bold">Crash! ${state.game2.currentCard.text} ${correct}!</span>`;
+                
+                // Animate CRASH
+                state.game2.animationClass = choice === 'was' ? 'drive-left-crash' : 'drive-right-crash';
+                state.game2.showObstacle = choice === 'was' ? 'left' : 'right'; // Show obstacle on the road taken
+                state.game2.feedbackIcon = 'wrong'; // Show CROSS
+                
+                render();
+                
+                // Check if game ends even on error (since 30 questions limit)
+                setTimeout(() => {
+                    if (state.game2.currentQuestionIndex >= state.game2.totalQuestions) {
+                        state.game2.win = true;
+                    } else {
+                        pickCardGame2();
+                    }
+                    render(); 
+                }, 1500); // Slightly longer for crash visual
+            }
+        }
+
+        function renderGame2() {
+            if (state.game2.win) {
+                return `
+                    <div class="flex flex-col items-center justify-center min-h-screen bg-indigo-100 animate-fade-in">
+                        <div class="bg-white p-12 rounded-[3rem] shadow-2xl text-center border-b-8 border-indigo-500">
+                            <i data-lucide="medal" class="w-24 h-24 text-yellow-400 mx-auto mb-4"></i>
+                            <h1 class="text-6xl font-black text-indigo-600 mb-4">Good Job! 👮‍♂️</h1>
+                            <p class="text-2xl text-gray-600 mb-8">Completed 30 Questions</p>
+                            
+                            <div class="grid grid-cols-3 gap-8 mb-8 text-center">
+                                <div><p class="text-gray-400 font-bold">POINTS</p><p class="text-3xl font-black text-indigo-600">${state.game2.score}</p></div>
+                                <div><p class="text-gray-400 font-bold">CORRECT</p><p class="text-3xl font-black text-green-500">${state.game2.correctCount}</p></div>
+                                <div><p class="text-gray-400 font-bold">ERRORS</p><p class="text-3xl font-black text-red-500">${state.game2.errorCount}</p></div>
+                            </div>
+
+                            <button onclick="goToMenu()" class="bg-indigo-500 text-white px-10 py-4 rounded-full font-bold text-xl hover:bg-indigo-600 transition shadow-lg transform hover:-translate-y-1">Return to Menu</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const card = state.game2.currentCard;
+            const remaining = state.game2.totalQuestions - state.game2.currentQuestionIndex;
+
+            return `
+                <div class="w-full max-w-4xl mx-auto flex flex-col items-center min-h-[80vh]">
+                    
+                    <!-- Header UI -->
+                    <div class="w-full grid grid-cols-4 gap-4 mb-4 bg-white p-4 rounded-2xl shadow-md border-b-4 border-slate-200">
+                         <div class="flex flex-col items-center border-r border-slate-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">SCORE</span>
+                            <span class="text-2xl font-black text-indigo-600">${state.game2.score}</span>
+                        </div>
+                        <div class="flex flex-col items-center border-r border-slate-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">CORRECT</span>
+                            <span class="text-2xl font-black text-green-500">${state.game2.correctCount}</span>
+                        </div>
+                        <div class="flex flex-col items-center border-r border-slate-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">ERRORS</span>
+                            <span class="text-2xl font-black text-red-500">${state.game2.errorCount}</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-xs font-bold text-gray-400 uppercase">LEFT</span>
+                            <span class="text-2xl font-black text-slate-500">${remaining}</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full flex justify-between items-center mb-6">
+                        <h2 class="text-4xl font-bold text-slate-700">Traffic Control</h2>
+                        <button onclick="goToMenu()" class="flex items-center gap-2 text-gray-500 font-bold hover:bg-gray-100 px-4 py-2 rounded-xl">
+                            <i data-lucide="home"></i> Quit
+                        </button>
+                    </div>
+
+                    <!-- Game Scene -->
+                    <div class="game2-scene mb-6">
+                        <!-- Roads -->
+                        <div class="road-y"></div>
+                        <div class="road-left"></div>
+                        <div class="road-right"></div>
+                        
+                        <!-- Signs (Interactive Buttons) -->
+                        <div class="road-sign sign-left" onclick="handleGame2Input('was')">WAS</div>
+                        <div class="road-sign sign-right" onclick="handleGame2Input('were')">WERE</div>
+
+                        <!-- Obstacles (High Z-Index) -->
+                        <div class="obstacle obs-left ${state.game2.showObstacle === 'left' ? 'visible' : ''}">🚧</div>
+                        <div class="obstacle obs-right ${state.game2.showObstacle === 'right' ? 'visible' : ''}">🚧</div>
+
+                        <!-- Feedback Overlays (Tick / Cross) -->
+                        ${state.game2.feedbackIcon === 'correct' ? `
+                            <div class="feedback-icon visible">
+                                <i data-lucide="check-circle" class="text-green-500 fill-white drop-shadow-lg w-32 h-32"></i>
+                            </div>
+                        ` : ''}
+                        
+                        ${state.game2.feedbackIcon === 'wrong' ? `
+                            <div class="feedback-icon visible">
+                                <i data-lucide="x-circle" class="text-red-600 fill-white drop-shadow-lg w-32 h-32"></i>
+                            </div>
+                        ` : ''}
+
+                        <!-- THE BUS (Player) -->
+                        <div id="g2-card" class="bus-card ${state.game2.animationClass}">
+                            <!-- Roof -->
+                            <div class="bus-roof"></div>
+                            
+                            <!-- Mirrors -->
+                            <div class="bus-mirror mirror-left"></div>
+                            <div class="bus-mirror mirror-right"></div>
+
+                            <div class="bus-window">
+                                <div class="text-3xl uppercase tracking-tighter">${card.text}</div>
+                            </div>
+                            
+                            <div class="bus-grill"></div>
+
+                            <div class="bus-lights">
+                                <div class="light"></div>
+                                <div class="light"></div>
+                            </div>
+
+                            <div class="bus-bumper"></div>
+                            
+                            <!-- Wheels underneath -->
+                            <div class="bus-wheels-container">
+                                <div class="bus-wheel"></div>
+                                <div class="bus-wheel"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feedback -->
+                    <div id="g2-feedback" class="h-8 text-xl text-center mb-6">
+                        ${state.game2.feedback}
+                    </div>
+
+                    <p class="mt-2 text-gray-400 text-sm font-medium text-center">Click the signs (WAS/WERE) or use arrow keys!</p>
+
+                </div>
+            `;
+        }
+
+
+        // --- GAME 3 LOGIC (Updated with fixes) ---
+
+        function startGame3Setup() {
+            state.view = 'game3';
+            state.game3 = {
+                active: true,
+                score: 0,
+                maxScore: 20,
+                lane: 1, 
+                doorZ: 0, 
+                speed: 0.5, 
+                doors: [],
+                targetWord: null,
+                previousTargetId: null, 
+                gameOver: false,
+                win: false,
+                animationId: null
+            };
+            generateDoorsGame3();
+            render();
+            requestAnimationFrame(game3Loop);
+            window.addEventListener('keydown', handleGame3Input);
+        }
+
+        function generateDoorsGame3() {
+            let pool = [...vocabulary];
+            let selection = [];
+            while(selection.length < 3) {
+                let index = Math.floor(Math.random() * pool.length);
+                selection.push(pool[index]);
+                pool.splice(index, 1);
+            }
+            state.game3.doors = selection;
+
+            const availableTargets = selection.filter(item => item.id !== state.game3.previousTargetId);
+            const targetPool = availableTargets.length > 0 ? availableTargets : selection;
+            state.game3.targetWord = targetPool[Math.floor(Math.random() * targetPool.length)];
+            state.game3.previousTargetId = state.game3.targetWord.id;
+            state.game3.doorZ = 0; 
+
+            const targetEl = document.getElementById('hud-target-word');
+            const scoreEl = document.getElementById('hud-score');
+            if (targetEl) targetEl.innerText = state.game3.targetWord.name.toUpperCase();
+            if (scoreEl) scoreEl.innerText = `${state.game3.score}/20`;
+        }
+
+        function handleGame3Input(e) {
+            if (!state.game3.active || state.game3.gameOver || state.game3.win) return;
+            
+            if (e.key === 'ArrowLeft') state.game3.lane = 0;
+            else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') state.game3.lane = 1;
+            else if (e.key === 'ArrowRight') state.game3.lane = 2;
+            renderGame3UI(); 
+        }
+
+        function game3Loop() {
+            if (!state.game3.active || state.game3.gameOver || state.game3.win) return;
+            state.game3.doorZ += state.game3.speed;
+
+            if (state.game3.doorZ > 95) { 
+                const chosenPlace = state.game3.doors[state.game3.lane];
+                if (chosenPlace.id === state.game3.targetWord.id) {
+                    state.game3.score++;
+                    state.game3.speed += 0.02; 
+                    state.game3.lane = 1;
+                    renderGame3UI(); 
+
+                    if (state.game3.score >= state.game3.maxScore) {
+                        state.game3.win = true;
+                        render();
+                        return;
+                    }
+                    generateDoorsGame3();
+                } else {
+                    state.game3.gameOver = true;
+                    render();
+                    return;
+                }
+            }
+            updateDoorsVisuals();
+            requestAnimationFrame(game3Loop);
+        }
+
+        function updateDoorsVisuals() {
+            const doorsContainer = document.getElementById('doors-layer');
+            if (!doorsContainer) return;
+            const z = state.game3.doorZ;
+            const scale = 0.2 + Math.pow(z / 100, 2) * 2; 
+            const opacity = z < 5 ? z / 5 : 1;
+            const spread = 20 + (z * 2.5); 
+
+            [0, 1, 2].forEach(i => {
+                const doorEl = document.getElementById(`door-${i}`);
+                if (doorEl) {
+                    let tx = 0;
+                    if (i === 0) tx = -spread; 
+                    if (i === 2) tx = spread;  
+                    const ty = (z * 1.5); 
+                    doorEl.style.transform = `translate(calc(-50% + ${tx}px), ${ty}px) scale(${scale})`;
+                    doorEl.style.opacity = opacity;
+                    doorEl.style.zIndex = Math.floor(z) + 10; 
+                    
+                    const iconEl = doorEl.querySelector('.text-6xl');
+                    if (iconEl && state.game3.doors[i]) {
+                         const place = state.game3.doors[i];
+                         const icon = (place.id === 'post office' ? '✉️' : place.emoji);
+                         if (iconEl.innerHTML !== icon) iconEl.innerHTML = icon;
+                    }
+                }
+            });
+        }
+
+        function renderGame3UI() {
+            const player = document.getElementById('runner-avatar');
+            const lanes = ['30%', '50%', '70%']; 
+            if (player) {
+                player.style.left = lanes[state.game3.lane];
+            }
+            document.querySelectorAll('.lane-marker').forEach((el, idx) => {
+                if (idx === state.game3.lane) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+        }
+
+        function renderGame3() {
+            const icon = (item) => (item.id === 'post office' ? '✉️' : item.emoji);
+
+            if (state.game3.gameOver) {
+                return `
+                    <div class="flex flex-col items-center justify-center min-h-screen bg-red-100 animate-fade-in">
+                        <h1 class="text-6xl font-black text-red-600 mb-4 animate-bounce">CRASH! 💥</h1>
+                        <p class="text-2xl text-gray-700 mb-8">Wrong door!</p>
+                        <div class="bg-white p-8 rounded-3xl shadow-xl text-center mb-8">
+                            <p class="text-gray-500">Score</p>
+                            <p class="text-5xl font-bold text-gray-800">${state.game3.score} / 20</p>
+                        </div>
+                        <button onclick="goToMenu()" class="bg-sky-500 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-sky-600 transition shadow-md">Try Again</button>
+                    </div>
+                `;
+            }
+
+            if (state.game3.win) {
+                return `
+                    <div class="flex flex-col items-center justify-center min-h-screen bg-green-100 animate-fade-in">
+                        <h1 class="text-6xl font-black text-green-600 mb-4">CHAMPION! 🏆</h1>
+                        <p class="text-2xl text-gray-700 mb-8">Amazing speed!</p>
+                         <div class="bg-white p-8 rounded-3xl shadow-xl text-center mb-8">
+                            <p class="text-gray-500">Final Score</p>
+                            <p class="text-5xl font-bold text-green-600">20 / 20</p>
+                        </div>
+                        <button onclick="goToMenu()" class="bg-sky-500 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-sky-600 transition shadow-md">Menu</button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="w-full flex flex-col items-center">
+                    <!-- HUD -->
+                    <div class="w-full flex justify-between items-center mb-4 px-4 bg-white/90 p-3 rounded-b-xl shadow-lg backdrop-blur-md z-50 fixed top-0 max-w-6xl">
+                        <div class="flex flex-col items-center w-full">
+                            <p class="text-gray-500 text-xs font-bold uppercase tracking-widest">RUN TO THE:</p>
+                            <p id="hud-target-word" class="text-4xl font-black text-indigo-600 animate-pulse drop-shadow-sm">${state.game3.targetWord.name.toUpperCase()}</p>
+                        </div>
+                         <div class="absolute right-6 flex items-center gap-2">
+                            <i data-lucide="door-open" class="w-6 h-6 text-gray-600"></i>
+                            <span id="hud-score" class="text-2xl font-bold text-gray-800">${state.game3.score}/20</span>
+                        </div>
+                    </div>
+
+                    <!-- 3D World Container -->
+                    <div id="game3-container" class="mt-20">
+                        <div class="road-plane">
+                             <div class="road-lines"></div>
+                        </div>
+
+                        <div class="absolute bottom-4 left-0 w-full flex justify-between px-[30%] z-30 pointer-events-none">
+                            <div class="lane-marker" style="left: 0%"></div>
+                            <div class="lane-marker active" style="left: 50%"></div>
+                            <div class="lane-marker" style="left: 100%"></div>
+                        </div>
+
+                        <div id="doors-layer" class="w-full h-full absolute top-0 left-0 pointer-events-none perspective-800">
+                            ${state.game3.doors.map((place, idx) => `
+                                <div id="door-${idx}" class="runner-door">
+                                    <div class="runner-door-header">DOOR ${idx+1}</div>
+                                    <div class="text-6xl">${icon(place)}</div>
+                                    <!-- REMOVED NAME for difficulty -->
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div id="runner-avatar" class="runner-player bounce-run" style="left: 50%">
+                            ${RunnerAvatar(state.userAvatar, "h-full w-full")}
+                        </div>
+
+                    </div>
+                    
+                    <div class="mt-6 flex gap-6 md:hidden">
+                        <button ontouchstart="state.game3.lane=0;renderGame3UI()" class="bg-white p-6 rounded-full shadow-xl active:bg-gray-100 border-b-4 border-gray-200"><i data-lucide="arrow-left" class="w-8 h-8"></i></button>
+                        <button ontouchstart="state.game3.lane=1;renderGame3UI()" class="bg-white p-6 rounded-full shadow-xl active:bg-gray-100 border-b-4 border-gray-200"><i data-lucide="arrow-up" class="w-8 h-8"></i></button>
+                        <button ontouchstart="state.game3.lane=2;renderGame3UI()" class="bg-white p-6 rounded-full shadow-xl active:bg-gray-100 border-b-4 border-gray-200"><i data-lucide="arrow-right" class="w-8 h-8"></i></button>
+                    </div>
+
+                </div>
+            `;
+        }
+
+        // --- GLOBAL RENDER & HELPERS ---
+
+        function render() {
+            const app = document.getElementById('app');
+            if (state.view === 'menu') app.innerHTML = renderMenu();
+            else if (state.view === 'level-select') app.innerHTML = renderLevelSelect();
+            else if (state.view === 'game1') app.innerHTML = renderGame1();
+            else if (state.view === 'game2') app.innerHTML = renderGame2();
+            else if (state.view === 'game3') {
+                app.innerHTML = renderGame3();
+                if(state.game3.active && !state.game3.gameOver && !state.game3.win) renderGame3UI();
+            }
+            lucide.createIcons();
+        }
+
+        // KEYBOARD LISTENER FOR GAME 2
+        window.addEventListener('keydown', (e) => {
+            if (state.view === 'game2') {
+                if (e.key === 'ArrowLeft') handleGame2Input('was');
+                if (e.key === 'ArrowRight') handleGame2Input('were');
+            }
+        });
+
+        // Helper Functions (Same as before)
+        function showLevelSelect() { state.view = 'level-select'; render(); }
+        function startGame(level) { state.game1.level = level; state.view = 'game1'; initRoundGame1(); }
+        function goToMenu() { state.view = 'menu'; state.game3.active = false; window.removeEventListener('keydown', handleGame3Input); render(); }
+        function initRoundGame1() {
+            let idx1 = Math.floor(Math.random() * vocabulary.length);
+            let idx2 = Math.floor(Math.random() * vocabulary.length);
+            while (idx1 === idx2) idx2 = Math.floor(Math.random() * vocabulary.length);
+            state.game1.placeLeft = vocabulary[idx1];
+            state.game1.placeRight = vocabulary[idx2];
+            const chars = ['boy', 'girl', 'both'];
+            state.game1.characters = chars[Math.floor(Math.random() * chars.length)];
+            state.game1.feedback = '';
+            render();
+        }
+        function checkEnter(event) { if (event.key === "Enter") checkAnswers(); }
+        function showTip() { 
+             const inputLeft = document.getElementById('input-left');
+             const inputRight = document.getElementById('input-right');
+             const feedback = document.getElementById('feedback-msg');
+             const valLeft = inputLeft.value.trim().toLowerCase().replace(/\s+/g, ' ');
+             const valRight = inputRight.value.trim().toLowerCase().replace(/\s+/g, ' ');
+             let pronoun = 'he'; let verbPast = 'was'; let verbPres = 'is';
+             if (state.game1.characters === 'girl') { pronoun = 'she'; }
+             else if (state.game1.characters === 'both') { pronoun = 'they'; verbPast = 'were'; verbPres = 'are'; }
+             let hintText = "";
+             let placeNameLeft = state.game1.placeLeft.name;
+             let placeNameRight = state.game1.placeRight.name;
+             let leftOk = false;
+             if (state.game1.level === 1) leftOk = valLeft === placeNameLeft;
+             else { const regexLeft = new RegExp(`^${pronoun} ${verbPast} (in|at)( the)? ${placeNameLeft}$`); leftOk = regexLeft.test(valLeft); }
+             let rightOk = false;
+             if (state.game1.level === 1) rightOk = valRight === placeNameRight;
+             else { const regexRight = new RegExp(`^${pronoun} ${verbPres} (in|at)( the)? ${placeNameRight}$`); rightOk = regexRight.test(valRight); }
+             if (!leftOk) { if (state.game1.level === 1) hintText = `Yesterday: starts with "${placeNameLeft.charAt(0).toUpperCase()}..."`; else hintText = `Yesterday: Use "${pronoun} ${verbPast}..."`; } 
+             else if (!rightOk) { if (state.game1.level === 1) hintText = `Today: starts with "${placeNameRight.charAt(0).toUpperCase()}..."`; else hintText = `Today: Use "${pronoun} ${verbPres}..."`; } 
+             else { hintText = "Correct! Click Check Answers."; }
+             feedback.innerHTML = `<span class="text-amber-700 font-medium flex items-center gap-2">💡 Hint: ${hintText}</span>`;
+             feedback.classList.remove('hidden');
+        }
+        function checkAnswers() {
+            const inputLeft = document.getElementById('input-left');
+            const inputRight = document.getElementById('input-right');
+            const btnCheck = document.getElementById('check-btn');
+            const btnNext = document.getElementById('next-btn');
+            const feedback = document.getElementById('feedback-msg');
+            const valLeft = inputLeft.value.trim().toLowerCase().replace(/\s+/g, ' ');
+            const valRight = inputRight.value.trim().toLowerCase().replace(/\s+/g, ' ');
+            let isCorrectLeft = false; let isCorrectRight = false;
+            if (state.game1.level === 1) { isCorrectLeft = valLeft === state.game1.placeLeft.name; isCorrectRight = valRight === state.game1.placeRight.name; } 
+            else {
+                let pronoun = 'he'; let verbPast = 'was'; let verbPres = 'is';
+                if (state.game1.characters === 'girl') { pronoun = 'she'; }
+                else if (state.game1.characters === 'both') { pronoun = 'they'; verbPast = 'were'; verbPres = 'are'; }
+                const placeL = state.game1.placeLeft.name;
+                const placeR = state.game1.placeRight.name;
+                const regexLeft = new RegExp(`^${pronoun} ${verbPast} (in|at)( the)? ${placeL}$`);
+                const regexRight = new RegExp(`^${pronoun} ${verbPres} (in|at)( the)? ${placeR}$`);
+                isCorrectLeft = regexLeft.test(valLeft); isCorrectRight = regexRight.test(valRight);
+            }
+            if (isCorrectLeft) { inputLeft.classList.remove('wrong-input'); inputLeft.classList.add('correct-input'); inputLeft.disabled = true; } else inputLeft.classList.add('wrong-input');
+            if (isCorrectRight) { inputRight.classList.remove('wrong-input'); inputRight.classList.add('correct-input'); inputRight.disabled = true; } else inputRight.classList.add('wrong-input');
+            feedback.classList.remove('hidden');
+            if (isCorrectLeft && isCorrectRight) { feedback.innerHTML = `<span class="text-green-600 flex items-center gap-2"><i data-lucide="party-popper"></i> Excellent!</span>`; btnCheck.parentElement.classList.add('hidden'); btnNext.classList.remove('hidden'); lucide.createIcons(); } 
+            else { feedback.innerHTML = `<span class="text-red-500">Oops! Try again.</span>`; }
+        }
+
+        // --- EXISTING LEVEL SELECT RENDER ---
+        function renderLevelSelect() {
+            return `
+                <div class="flex flex-col items-center justify-center min-h-[50vh] w-full max-w-2xl mx-auto">
+                    <h2 class="text-4xl font-bold text-sky-700 mb-8 bg-white px-8 py-4 rounded-full shadow-lg">Select Level</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full px-4">
+                        <button onclick="startGame(1)" class="bg-white rounded-3xl p-8 shadow-xl border-b-8 border-sky-400 hover:-translate-y-2 transition flex flex-col items-center gap-4 group">
+                            <div class="text-sky-500 font-black text-6xl group-hover:scale-110 transition">1</div>
+                            <h3 class="text-2xl font-bold text-gray-700">Vocabulary</h3>
+                            <p class="text-gray-500 text-center text-sm">Fill in the place name.<br>Simple sentences.</p>
+                            <div class="mt-2 flex gap-1"><i data-lucide="star" class="text-yellow-400 fill-yellow-400"></i><i data-lucide="star" class="text-gray-300"></i><i data-lucide="star" class="text-gray-300"></i></div>
+                        </button>
+                        <button onclick="startGame(2)" class="bg-white rounded-3xl p-8 shadow-xl border-b-8 border-indigo-400 hover:-translate-y-2 transition flex flex-col items-center gap-4 group">
+                            <div class="text-indigo-500 font-black text-6xl group-hover:scale-110 transition">2</div>
+                            <h3 class="text-2xl font-bold text-gray-700">Sentences</h3>
+                            <p class="text-gray-500 text-center text-sm">Write full sentences.<br>Use He / She / They.</p>
+                             <div class="mt-2 flex gap-1"><i data-lucide="star" class="text-yellow-400 fill-yellow-400"></i><i data-lucide="star" class="text-yellow-400 fill-yellow-400"></i><i data-lucide="star" class="text-yellow-400 fill-yellow-400"></i></div>
+                        </button>
+                    </div>
+                    <button onclick="goToMenu()" class="mt-12 text-sky-600 font-bold hover:underline flex items-center gap-2"><i data-lucide="arrow-left"></i> Back to Menu</button>
+                </div>
+            `;
+        }
+
+        // --- EXISTING GAME 1 RENDER ---
+        function renderGame1() {
+            if (!state.game1.placeLeft || !state.game1.placeRight) { initRoundGame1(); }
+            const level = state.game1.level; const pLeft = state.game1.placeLeft; const pRight = state.game1.placeRight; const chars = state.game1.characters;
+            const getIcon = (item) => (item.id === 'post office' ? '✉️' : item.emoji);
+            let pronoun = 'he'; let verbPast = 'was'; let verbPres = 'is';
+            if (chars === 'girl') { pronoun = 'she'; } else if (chars === 'both') { pronoun = 'they'; verbPast = 'were'; verbPres = 'are'; }
+            const renderInput = (side) => {
+                if (level === 1) {
+                    const sentence = side === 'left' ? `Yesterday ${pronoun} ${verbPast} in the` : `Today ${pronoun} ${verbPres} in the`;
+                    return `<p class="text-xl text-gray-700 font-medium">${sentence} <br><input type="text" id="input-${side}" class="fill-blank mt-2" autocomplete="off" placeholder="..." onkeyup="checkEnter(event)"></p>`;
+                } else {
+                    const placeholder = side === 'left' ? `e.g., ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} ${verbPast} in the...` : `e.g., ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} ${verbPres} in the...`;
+                    return `<p class="text-gray-500 text-sm font-bold mb-1 uppercase tracking-wide">${side === 'left' ? 'Write about Yesterday:' : 'Write about Today:'}</p><input type="text" id="input-${side}" class="fill-blank-full" autocomplete="off" placeholder="${placeholder}" onkeyup="checkEnter(event)">`;
+                }
+            };
+            const avatarsLeft = level === 2 ? renderAvatars(chars, 'scale-75 origin-bottom') : '<!-- Empty -->';
+            const avatarsRight = renderAvatars(chars, 'scale-75 origin-bottom');
+            return `
+                <div class="w-full flex flex-col items-center">
+                    <div class="w-full flex justify-between items-center mb-6 px-4">
+                        <button onclick="goToMenu()" class="flex items-center gap-2 bg-white text-sky-600 px-4 py-2 rounded-xl font-bold shadow hover:bg-sky-50 transition"><i data-lucide="home" class="w-5 h-5"></i> Menu</button>
+                        <div class="flex items-center gap-3"><span class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full font-bold text-sm border border-indigo-200">Level ${level}</span><span class="text-sky-800 font-bold bg-sky-200 px-4 py-1 rounded-full text-sm">5º EP</span></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
+                        <div class="bg-white rounded-[2rem] shadow-xl overflow-hidden border-4 border-white ring-4 ring-gray-200">
+                            <div class="bg-slate-400 text-white py-3 text-center font-bold text-xl uppercase tracking-widest relative">Yesterday <i data-lucide="calendar-clock" class="absolute right-6 top-3 w-6 h-6 opacity-60"></i></div>
+                            <div class="h-64 ${pLeft.bg} relative flex items-center justify-center overflow-hidden"><div class="text-[8rem] transform transition hover:scale-105 z-0" title="${pLeft.name}">${getIcon(pLeft)}</div><div class="absolute bottom-2 right-4 z-10">${avatarsLeft}</div></div>
+                            <div class="p-6 bg-white text-center h-40 flex flex-col justify-center">${renderInput('left')}</div>
+                        </div>
+                        <div class="bg-white rounded-[2rem] shadow-xl overflow-hidden border-4 border-white ring-4 ring-sky-200">
+                            <div class="bg-sky-500 text-white py-3 text-center font-bold text-xl uppercase tracking-widest relative">Today <i data-lucide="sun" class="absolute right-6 top-3 w-6 h-6 animate-spin-slow"></i></div>
+                            <div class="h-64 ${pRight.bg} relative flex items-center justify-center overflow-hidden"><div class="text-[8rem] transform transition hover:scale-105 z-0" title="${pRight.name}">${getIcon(pRight)}</div><div class="absolute bottom-2 right-4 z-10">${avatarsRight}</div></div>
+                            <div class="p-6 bg-white text-center h-40 flex flex-col justify-center">${renderInput('right')}</div>
+                        </div>
+                    </div>
+                    <div class="mt-8 text-center h-24 w-full flex flex-col items-center justify-center relative">
+                        <div class="flex gap-4 z-20">
+                            <button id="check-btn" onclick="checkAnswers()" class="bg-indigo-600 text-white text-xl px-12 py-4 rounded-full font-bold shadow-lg hover:bg-indigo-700 transform hover:-translate-y-1 transition flex items-center gap-3">Check Answers <i data-lucide="check-circle-2"></i></button>
+                            <button id="tip-btn" onclick="showTip()" class="bg-amber-400 text-white text-xl px-8 py-4 rounded-full font-bold shadow-lg hover:bg-amber-500 transform hover:-translate-y-1 transition flex items-center gap-2">Tip <i data-lucide="lightbulb"></i></button>
+                        </div>
+                        <button id="next-btn" onclick="initRoundGame1()" class="hidden bg-sky-500 text-white text-xl px-16 py-4 rounded-full font-bold shadow-lg hover:bg-sky-600 transform hover:-translate-y-1 transition flex items-center gap-3 mx-auto animate-bounce z-20">Next Round <i data-lucide="arrow-right"></i></button>
+                        <div id="feedback-msg" class="absolute -bottom-2 text-xl font-bold hidden bg-white/90 px-6 py-2 rounded-full backdrop-blur-sm shadow-sm z-10"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        render();
+
+    </script>
+</body>
+</html>

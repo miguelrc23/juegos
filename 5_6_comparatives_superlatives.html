@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Grammar Games: Comparatives & Superlatives</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka One', cursive;
+        }
+        .bounce { animation: bounce 0.5s cubic-bezier(0.36, 0, 0.66, -0.56) forwards; }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        
+        @keyframes bounce {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-8">
+
+    <div id="app" class="w-full max-w-3xl glass-panel rounded-3xl shadow-2xl overflow-hidden transition-all duration-300">
+        <!-- Content will be injected here by JavaScript -->
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DEL JUEGO ---
+        const gamesData = [
+            {
+                id: 1,
+                title: "The Comparative Clash",
+                subtitle: "Only Comparatives",
+                icon: "🥊",
+                color: "bg-blue-500",
+                description: "Compare TWO things. Remember to use 'than'.",
+                questions: [
+                    // Level 1: Easy (25 Questions Bank)
+                    { level: 1, text: "A cheetah is ___________ (fast) than a bear.", answers: ["faster"], hint: "Fill in the blank" },
+                    { level: 1, text: "My new smartphone is ___________ (expensive) than my old one.", answers: ["more expensive"], hint: "Fill in the blank" },
+                    { level: 1, text: "The weather today is ___________ (good) than it was yesterday.", answers: ["better"], hint: "Fill in the blank" },
+                    { level: 1, text: "A train is usually ___________ (safe) than a motorcycle.", answers: ["safer"], hint: "Fill in the blank" },
+                    { level: 1, text: "This math puzzle is ___________ (difficult) than the last one.", answers: ["more difficult"], hint: "Fill in the blank" },
+                    { level: 1, text: "A mouse is ___________ (small) than an elephant.", answers: ["smaller"], hint: "Fill in the blank" },
+                    { level: 1, text: "English is ___________ (easy) than Chinese.", answers: ["easier"], hint: "Fill in the blank" },
+                    { level: 1, text: "A turtle is ___________ (slow) than a rabbit.", answers: ["slower"], hint: "Fill in the blank" },
+                    { level: 1, text: "Winter is ___________ (cold) than summer.", answers: ["colder"], hint: "Fill in the blank" },
+                    { level: 1, text: "A plane is ___________ (fast) than a car.", answers: ["faster"], hint: "Fill in the blank" },
+                    { level: 1, text: "A rock is ___________ (heavy) than a feather.", answers: ["heavier"], hint: "Fill in the blank" },
+                    { level: 1, text: "This book is ___________ (interesting) than that movie.", answers: ["more interesting"], hint: "Fill in the blank" },
+                    { level: 1, text: "The city is ___________ (noisy) than the countryside.", answers: ["noisier"], hint: "Fill in the blank" },
+                    { level: 1, text: "My brother is ___________ (tall) than me.", answers: ["taller"], hint: "Fill in the blank" },
+                    { level: 1, text: "A sofa is ___________ (comfortable) than a wooden chair.", answers: ["more comfortable"], hint: "Fill in the blank" },
+                    { level: 1, text: "Health is ___________ (important) than money.", answers: ["more important"], hint: "Fill in the blank" },
+                    { level: 1, text: "A shark is ___________ (dangerous) than a dolphin.", answers: ["more dangerous"], hint: "Fill in the blank" },
+                    { level: 1, text: "Her hair is ___________ (long) than my hair.", answers: ["longer"], hint: "Fill in the blank" },
+                    { level: 1, text: "Today I feel ___________ (bad) than yesterday.", answers: ["worse"], hint: "Fill in the blank" },
+                    { level: 1, text: "The sun is ___________ (hot) than the moon.", answers: ["hotter"], hint: "Fill in the blank" },
+                    { level: 1, text: "A lake is ___________ (small) than an ocean.", answers: ["smaller"], hint: "Fill in the blank" },
+                    { level: 1, text: "This restaurant is ___________ (cheap) than the other one.", answers: ["cheaper"], hint: "Fill in the blank" },
+                    { level: 1, text: "A mountain is ___________ (high) than a hill.", answers: ["higher"], hint: "Fill in the blank" },
+                    { level: 1, text: "My bedroom is ___________ (clean) than my brother's room.", answers: ["cleaner"], hint: "Fill in the blank" },
+                    { level: 1, text: "A dog is ___________ (friendly) than a cat.", answers: ["friendlier", "more friendly"], hint: "Fill in the blank" },
+                    
+                    // Level 2: Hard (25 Questions Bank)
+                    { level: 2, text: "A dog / big / a cat", answers: ["a dog is bigger than a cat"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "Gold / expensive / silver", answers: ["gold is more expensive than silver"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "Winter / cold / summer", answers: ["winter is colder than summer"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A car / fast / a bike", answers: ["a car is faster than a bike"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A turtle / slow / a rabbit", answers: ["a turtle is slower than a rabbit"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "Math / difficult / art", answers: ["math is more difficult than art"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A tiger / dangerous / a cow", answers: ["a tiger is more dangerous than a cow"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A tree / tall / a flower", answers: ["a tree is taller than a flower"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "My phone / new / your phone", answers: ["my phone is newer than your phone"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A train / long / a bus", answers: ["a train is longer than a bus"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "The city / noisy / the country", answers: ["the city is noisier than the country"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A stone / heavy / a feather", answers: ["a stone is heavier than a feather"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "Water / healthy / soda", answers: ["water is healthier than soda"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A computer / fast / a phone", answers: ["a computer is faster than a phone"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "The ocean / deep / a lake", answers: ["the ocean is deeper than a lake"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A lion / strong / a monkey", answers: ["a lion is stronger than a monkey"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A clown / funny / a mime", answers: ["a clown is funnier than a mime"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A bus / big / a car", answers: ["a bus is bigger than a car"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A plane / expensive / a train", answers: ["a plane is more expensive than a train"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "My sister / young / me", answers: ["my sister is younger than me"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "Today / hot / yesterday", answers: ["today is hotter than yesterday"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A mouse / small / a dog", answers: ["a mouse is smaller than a dog"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "My book / good / your book", answers: ["my book is better than your book"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "His English / bad / my English", answers: ["his english is worse than my english"], hint: "Build the sentence (Add is/are & than)" },
+                    { level: 2, text: "A river / long / a lake", answers: ["a river is longer than a lake"], hint: "Build the sentence (Add is/are & than)" }
+                ]
+            },
+            {
+                id: 2,
+                title: "The Superlative Summit",
+                subtitle: "Only Superlatives",
+                icon: "🏔️",
+                color: "bg-emerald-500",
+                description: "Highlight ONE over the group. Remember to use 'the'.",
+                questions: [
+                    // Level 1: Easy (25 Questions Bank)
+                    { level: 1, text: "Mount Everest is the ___________ (high) mountain in the world.", answers: ["highest"], hint: "Fill in the blank" },
+                    { level: 1, text: "She bought the ___________ (beautiful) dress in the shop.", answers: ["most beautiful"], hint: "Fill in the blank" },
+                    { level: 1, text: "That was the ___________ (bad) movie I have ever seen!", answers: ["worst"], hint: "Fill in the blank" },
+                    { level: 1, text: "August is usually the ___________ (hot) month of the year here.", answers: ["hottest"], hint: "Fill in the blank" },
+                    { level: 1, text: "Albert Einstein was one of the ___________ (intelligent) scientists.", answers: ["most intelligent"], hint: "Fill in the blank" },
+                    { level: 1, text: "The blue whale is the ___________ (large) animal on Earth.", answers: ["largest"], hint: "Fill in the blank" },
+                    { level: 1, text: "Russia is the ___________ (big) country in the world.", answers: ["biggest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (easy) test I have ever taken.", answers: ["easiest"], hint: "Fill in the blank" },
+                    { level: 1, text: "The cheetah is the ___________ (fast) land animal.", answers: ["fastest"], hint: "Fill in the blank" },
+                    { level: 1, text: "Antarctica is the ___________ (cold) continent.", answers: ["coldest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (expensive) car in the showroom.", answers: ["most expensive"], hint: "Fill in the blank" },
+                    { level: 1, text: "He is the ___________ (tall) boy in our class.", answers: ["tallest"], hint: "Fill in the blank" },
+                    { level: 1, text: "It was the ___________ (happy) day of my life.", answers: ["happiest"], hint: "Fill in the blank" },
+                    { level: 1, text: "That is the ___________ (funny) joke I have ever heard.", answers: ["funniest"], hint: "Fill in the blank" },
+                    { level: 1, text: "The mosquito is the ___________ (dangerous) insect.", answers: ["most dangerous"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (interesting) book in the library.", answers: ["most interesting"], hint: "Fill in the blank" },
+                    { level: 1, text: "She is the ___________ (good) player on the team.", answers: ["best"], hint: "Fill in the blank" },
+                    { level: 1, text: "The Pacific is the ___________ (deep) ocean.", answers: ["deepest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (cheap) item on the menu.", answers: ["cheapest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (popular) song on the radio right now.", answers: ["most popular"], hint: "Fill in the blank" },
+                    { level: 1, text: "The sloth is the ___________ (slow) mammal.", answers: ["slowest"], hint: "Fill in the blank" },
+                    { level: 1, text: "It is the ___________ (old) building in the city.", answers: ["oldest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (small) room in the house.", answers: ["smallest"], hint: "Fill in the blank" },
+                    { level: 1, text: "He is the ___________ (rich) man in the world.", answers: ["richest"], hint: "Fill in the blank" },
+                    { level: 1, text: "It was the ___________ (important) decision of his life.", answers: ["most important"], hint: "Fill in the blank" },
+
+                    // Level 2: Hard (25 Questions Bank)
+                    { level: 2, text: "A whale / big / animal", answers: ["a whale is the biggest animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "This car / expensive / in the shop", answers: ["this car is the most expensive in the shop"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "Today / good / day", answers: ["today is the best day"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "Jupiter / big / planet", answers: ["jupiter is the biggest planet"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A lion / dangerous / animal", answers: ["a lion is the most dangerous animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "The sun / hot / star", answers: ["the sun is the hottest star"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A mouse / small / animal", answers: ["a mouse is the smallest animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A cheetah / fast / animal", answers: ["a cheetah is the fastest animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "The ocean / deep / place", answers: ["the ocean is the deepest place"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "This / bad / idea", answers: ["this is the worst idea"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "He / fast / boy", answers: ["he is the fastest boy"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A diamond / hard / rock", answers: ["a diamond is the hardest rock"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "The Nile / long / river", answers: ["the nile is the longest river"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "My grandpa / old / man", answers: ["my grandpa is the oldest man"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "This tree / tall / in the park", answers: ["this tree is the tallest in the park"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "This / easy / test", answers: ["this is the easiest test"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "That / sad / movie", answers: ["that is the saddest movie"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A Ferrari / fast / car", answers: ["a ferrari is the fastest car"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "Winter / cold / season", answers: ["winter is the coldest season"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "An elephant / big / animal", answers: ["an elephant is the biggest animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "This / difficult / test", answers: ["this is the most difficult test"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "My mom / nice / person", answers: ["my mom is the nicest person"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "A turtle / slow / animal", answers: ["a turtle is the slowest animal"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "He / rich / man", answers: ["he is the richest man"], hint: "Build the sentence (Add is/are & the)" },
+                    { level: 2, text: "She / smart / girl", answers: ["she is the smartest girl"], hint: "Build the sentence (Add is/are & the)" }
+                ]
+            },
+            {
+                id: 3,
+                title: "The Ultimate Arena",
+                subtitle: "Mixed Challenge",
+                icon: "⚔️",
+                color: "bg-rose-500",
+                description: "Figure out if you need a Comparative or a Superlative.",
+                questions: [
+                    // Level 1: Easy (25 Questions Bank)
+                    { level: 1, text: "My older brother is two years ___________ (old) than me.", answers: ["older"], hint: "Fill in the blank" },
+                    { level: 1, text: "This sofa is the ___________ (comfortable) piece of furniture.", answers: ["most comfortable"], hint: "Fill in the blank" },
+                    { level: 1, text: "A library is ___________ (quiet) than a supermarket.", answers: ["quieter"], hint: "Fill in the blank" },
+                    { level: 1, text: "That comedian told the ___________ (funny) joke ever!", answers: ["funniest"], hint: "Fill in the blank" },
+                    { level: 1, text: "History is ___________ (interesting) than mathematics.", answers: ["more interesting"], hint: "Fill in the blank" },
+                    { level: 1, text: "Mount Everest is the ___________ (high) mountain on Earth.", answers: ["highest"], hint: "Fill in the blank" },
+                    { level: 1, text: "A plane is ___________ (fast) than a train.", answers: ["faster"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (bad) meal I have ever eaten.", answers: ["worst"], hint: "Fill in the blank" },
+                    { level: 1, text: "She is the ___________ (smart) student in the class.", answers: ["smartest"], hint: "Fill in the blank" },
+                    { level: 1, text: "Today is ___________ (hot) than yesterday.", answers: ["hotter"], hint: "Fill in the blank" },
+                    { level: 1, text: "It was the ___________ (happy) day of my life.", answers: ["happiest"], hint: "Fill in the blank" },
+                    { level: 1, text: "Gold is ___________ (expensive) than silver.", answers: ["more expensive"], hint: "Fill in the blank" },
+                    { level: 1, text: "A turtle is ___________ (slow) than a rabbit.", answers: ["slower"], hint: "Fill in the blank" },
+                    { level: 1, text: "The blue whale is the ___________ (large) animal.", answers: ["largest"], hint: "Fill in the blank" },
+                    { level: 1, text: "This test is ___________ (easy) than the previous one.", answers: ["easier"], hint: "Fill in the blank" },
+                    { level: 1, text: "He is the ___________ (good) football player in the team.", answers: ["best"], hint: "Fill in the blank" },
+                    { level: 1, text: "Antarctica is the ___________ (cold) place in the world.", answers: ["coldest"], hint: "Fill in the blank" },
+                    { level: 1, text: "A shark is ___________ (dangerous) than a dolphin.", answers: ["more dangerous"], hint: "Fill in the blank" },
+                    { level: 1, text: "My house is the ___________ (close) to the school.", answers: ["closest"], hint: "Fill in the blank" },
+                    { level: 1, text: "English is ___________ (important) than Latin now.", answers: ["more important"], hint: "Fill in the blank" },
+                    { level: 1, text: "The giraffe is the ___________ (tall) animal.", answers: ["tallest"], hint: "Fill in the blank" },
+                    { level: 1, text: "A marathon is ___________ (long) than a sprint.", answers: ["longer"], hint: "Fill in the blank" },
+                    { level: 1, text: "This is the ___________ (beautiful) song I know.", answers: ["most beautiful"], hint: "Fill in the blank" },
+                    { level: 1, text: "My bag is ___________ (heavy) than your bag.", answers: ["heavier"], hint: "Fill in the blank" },
+                    { level: 1, text: "He has the ___________ (loud) voice in the choir.", answers: ["loudest"], hint: "Fill in the blank" },
+
+                    // Level 2: Hard (25 Questions Bank)
+                    { level: 2, text: "The Nile / long / river", answers: ["the nile is the longest river"], hint: "Build the sentence" },
+                    { level: 2, text: "A car / fast / a bike", answers: ["a car is faster than a bike"], hint: "Build the sentence" },
+                    { level: 2, text: "This cake / good / dessert", answers: ["this cake is the best dessert"], hint: "Build the sentence" },
+                    { level: 2, text: "Health / important / money", answers: ["health is more important than money"], hint: "Build the sentence" },
+                    { level: 2, text: "Antarctica / cold / place", answers: ["antarctica is the coldest place"], hint: "Build the sentence" },
+                    { level: 2, text: "Earth / big / Mars", answers: ["earth is bigger than mars"], hint: "Build the sentence" },
+                    { level: 2, text: "A cheetah / fast / animal", answers: ["a cheetah is the fastest animal"], hint: "Build the sentence" },
+                    { level: 2, text: "A dog / smart / a cat", answers: ["a dog is smarter than a cat"], hint: "Build the sentence" },
+                    { level: 2, text: "Jupiter / big / planet", answers: ["jupiter is the biggest planet"], hint: "Build the sentence" },
+                    { level: 2, text: "Winter / cold / summer", answers: ["winter is colder than summer"], hint: "Build the sentence" },
+                    { level: 2, text: "The ocean / deep / place", answers: ["the ocean is the deepest place"], hint: "Build the sentence" },
+                    { level: 2, text: "A building / tall / a house", answers: ["a building is taller than a house"], hint: "Build the sentence" },
+                    { level: 2, text: "This / bad / day", answers: ["this is the worst day"], hint: "Build the sentence" },
+                    { level: 2, text: "My sister / young / me", answers: ["my sister is younger than me"], hint: "Build the sentence" },
+                    { level: 2, text: "This / tall / building", answers: ["this is the tallest building"], hint: "Build the sentence" },
+                    { level: 2, text: "A tiger / dangerous / a cow", answers: ["a tiger is more dangerous than a cow"], hint: "Build the sentence" },
+                    { level: 2, text: "Today / good / day", answers: ["today is the best day"], hint: "Build the sentence" },
+                    { level: 2, text: "A diamond / hard / glass", answers: ["a diamond is harder than glass"], hint: "Build the sentence" },
+                    { level: 2, text: "A lion / dangerous / animal", answers: ["a lion is the most dangerous animal"], hint: "Build the sentence" },
+                    { level: 2, text: "Math / difficult / art", answers: ["math is more difficult than art"], hint: "Build the sentence" },
+                    { level: 2, text: "Russia / big / country", answers: ["russia is the biggest country"], hint: "Build the sentence" },
+                    { level: 2, text: "A plane / fast / a car", answers: ["a plane is faster than a car"], hint: "Build the sentence" },
+                    { level: 2, text: "He / fast / runner", answers: ["he is the fastest runner"], hint: "Build the sentence" },
+                    { level: 2, text: "Water / good / soda", answers: ["water is better than soda"], hint: "Build the sentence" },
+                    { level: 2, text: "This / beautiful / city", answers: ["this is the most beautiful city"], hint: "Build the sentence" }
+                ]
+            }
+        ];
+
+        // --- ESTADO DEL JUEGO ---
+        let currentGameIndex = null;
+        let currentLevel = null;
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let gameActive = false;
+
+        const appDiv = document.getElementById('app');
+
+        // --- UTILIDADES ---
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // --- FUNCIONES DE RENDERIZADO ---
+
+        function renderMainMenu() {
+            let html = `
+                <div class="p-8 text-center bounce">
+                    <h1 class="text-4xl sm:text-5xl text-gray-800 mb-2">🏆 Grammar Games 🏆</h1>
+                    <p class="text-gray-600 mb-8 text-lg">Comparatives & Superlatives</p>
+                    <div class="space-y-4 max-w-md mx-auto">
+            `;
+
+            gamesData.forEach((game, index) => {
+                html += `
+                    <button onclick="renderLevelSelection(${index})" class="w-full text-left p-4 rounded-xl shadow-md transform transition hover:-translate-y-1 hover:shadow-lg ${game.color} text-white group flex items-center">
+                        <span class="text-4xl mr-4 group-hover:scale-110 transition">${game.icon}</span>
+                        <div>
+                            <h2 class="text-xl font-display tracking-wide">${game.title}</h2>
+                            <p class="text-sm opacity-90">${game.subtitle}</p>
+                        </div>
+                    </button>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+            appDiv.innerHTML = html;
+        }
+
+        function renderLevelSelection(index) {
+            const game = gamesData[index];
+            let html = `
+                <div class="p-8 text-center bounce">
+                    <div class="text-6xl mb-4">${game.icon}</div>
+                    <h2 class="text-4xl text-gray-800 font-display mb-2">${game.title}</h2>
+                    <p class="text-gray-600 mb-8 text-lg">${game.description}</p>
+                    
+                    <div class="space-y-4 max-w-md mx-auto">
+                        <button onclick="startGame(${index}, 1)" class="w-full bg-white text-${game.color.split('-')[1]}-600 border-2 border-${game.color.split('-')[1]}-500 hover:bg-${game.color.split('-')[1]}-50 p-4 rounded-xl shadow-sm transform transition font-bold text-lg">
+                            LEVEL 1: Easy (Fill in the blanks)
+                        </button>
+                        <button onclick="startGame(${index}, 2)" class="w-full ${game.color} hover:opacity-90 text-white p-4 rounded-xl shadow-md transform transition font-bold text-lg">
+                            LEVEL 2: Hard (Build sentences)
+                        </button>
+                    </div>
+                    
+                    <button onclick="renderMainMenu()" class="mt-8 text-gray-400 hover:text-gray-600 text-sm font-bold flex items-center justify-center w-full transition">
+                        🏠 Back to menu
+                    </button>
+                </div>
+            `;
+            appDiv.innerHTML = html;
+        }
+
+        function startGame(index, level) {
+            currentGameIndex = index;
+            currentLevel = level;
+            
+            const game = gamesData[index];
+            // Filter questions by selected level
+            const allLevelQuestions = game.questions.filter(q => q.level === level);
+            
+            // Randomize array and pick exactly 15 questions
+            currentQuestions = shuffleArray([...allLevelQuestions]).slice(0, 15);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            gameActive = true;
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const game = gamesData[currentGameIndex];
+            const q = currentQuestions[currentQuestionIndex];
+            const totalQ = currentQuestions.length;
+            const progress = ((currentQuestionIndex) / totalQ) * 100;
+
+            let html = `
+                <div class="p-6 sm:p-8 bounce">
+                    <!-- Header -->
+                    <div class="flex justify-between items-center mb-6 border-b pb-4">
+                        <div class="flex items-center">
+                            <span class="text-3xl mr-2">${game.icon}</span>
+                            <div>
+                                <h2 class="text-xl text-gray-800 font-display">${game.title}</h2>
+                                <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Level ${q.level}: ${q.level === 1 ? 'Easy' : 'Hard'} (${currentQuestionIndex + 1}/${totalQ})</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-gray-500 font-bold">SCORE</div>
+                            <div class="text-3xl font-display text-${game.color.split('-')[1]}-500">${score}</div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mb-8">
+                        <div class="${game.color} h-2.5 rounded-full transition-all duration-500" style="width: ${progress}%"></div>
+                    </div>
+
+                    <!-- Question -->
+                    <div class="mb-8">
+                        <div class="text-sm text-gray-500 mb-2 uppercase font-bold tracking-wider"><i class="fas fa-info-circle"></i> Instructions: ${q.hint}</div>
+                        <h3 class="text-2xl sm:text-3xl text-gray-800 font-medium leading-relaxed">${q.text}</h3>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="mb-6" id="input-container">
+                        <input type="text" id="answer-input" autocomplete="off" spellcheck="false" 
+                            class="w-full p-4 text-xl border-2 border-gray-300 rounded-xl focus:outline-none focus:border-${game.color.split('-')[1]}-500 focus:ring-4 focus:ring-${game.color.split('-')[1]}-200 transition"
+                            placeholder="Type your answer here..." onkeypress="handleEnter(event)">
+                    </div>
+
+                    <!-- Feedback Area (Hidden by default) -->
+                    <div id="feedback-area" class="hidden p-4 rounded-xl mb-6 font-bold text-lg text-center"></div>
+
+                    <!-- Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button id="submit-btn" onclick="checkAnswer()" class="flex-1 ${game.color} hover:opacity-90 text-white font-bold py-4 px-6 rounded-xl shadow-lg transform transition active:scale-95 text-xl font-display tracking-wide">
+                            CHECK
+                        </button>
+                        <button id="next-btn" onclick="nextQuestion()" class="hidden flex-1 bg-gray-800 hover:bg-gray-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg transform transition active:scale-95 text-xl font-display tracking-wide">
+                            NEXT ➔
+                        </button>
+                    </div>
+                    
+                    <button onclick="renderMainMenu()" class="mt-8 text-gray-400 hover:text-gray-600 text-sm font-bold flex items-center justify-center w-full transition">
+                        🏠 Back to menu
+                    </button>
+                </div>
+            `;
+            
+            appDiv.innerHTML = html;
+            setTimeout(() => document.getElementById('answer-input').focus(), 100);
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                if (document.getElementById('submit-btn').classList.contains('hidden')) {
+                    nextQuestion();
+                } else {
+                    checkAnswer();
+                }
+            }
+        }
+
+        function cleanString(str) {
+            return str.toLowerCase().replace(/\./g, '').trim().replace(/\s+/g, ' ');
+        }
+
+        function checkAnswer() {
+            const inputEl = document.getElementById('answer-input');
+            const userAnswer = cleanString(inputEl.value);
+            
+            if (!userAnswer) return;
+
+            const game = gamesData[currentGameIndex];
+            const q = currentQuestions[currentQuestionIndex];
+            const feedbackArea = document.getElementById('feedback-area');
+            const submitBtn = document.getElementById('submit-btn');
+            const nextBtn = document.getElementById('next-btn');
+
+            // Check if user answer matches any of the accepted answers
+            const isCorrect = q.answers.some(ans => cleanString(ans) === userAnswer);
+
+            feedbackArea.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+            
+            inputEl.disabled = true;
+            submitBtn.classList.add('hidden');
+
+            if (isCorrect) {
+                score += 10;
+                inputEl.classList.add('bg-green-50', 'border-green-500', 'text-green-700');
+                feedbackArea.classList.add('bg-green-100', 'text-green-700', 'bounce');
+                feedbackArea.innerHTML = "✨ CORRECT! ✨<br><span class='text-sm font-normal'>You earned +10 points</span>";
+                document.querySelector('.text-3xl.font-display').innerText = score; // Update score visually
+                
+                // Auto-advance after 1.5 seconds
+                setTimeout(() => {
+                    nextQuestion();
+                }, 1500);
+            } else {
+                nextBtn.classList.remove('hidden');
+                inputEl.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                feedbackArea.classList.add('bg-red-100', 'text-red-700', 'shake');
+                let correctAnsText = q.answers[0];
+                // Capitalize first letter for display if it's a full sentence
+                if(q.level === 2) {
+                    correctAnsText = correctAnsText.charAt(0).toUpperCase() + correctAnsText.slice(1) + ".";
+                }
+                feedbackArea.innerHTML = `❌ INCORRECT! ❌<br><span class='text-sm font-normal text-gray-800'>The correct answer was: <strong>${correctAnsText}</strong></span>`;
+                nextBtn.focus();
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                renderEndScreen();
+            }
+        }
+
+        function renderEndScreen() {
+            const game = gamesData[currentGameIndex];
+            const maxScore = currentQuestions.length * 10;
+            const percentage = (score / maxScore) * 100;
+            
+            let message = "";
+            let emoji = "";
+            if (percentage === 100) { message = "PERFECT! You are a grammar master."; emoji = "🌟"; }
+            else if (percentage >= 70) { message = "VERY GOOD! Great job."; emoji = "👍"; }
+            else if (percentage >= 50) { message = "GOOD JOB! But you need to practice a bit more."; emoji = "📚"; }
+            else { message = "DON'T GIVE UP! Keep practicing, you can do it."; emoji = "💪"; }
+
+            let html = `
+                <div class="p-8 text-center bounce">
+                    <div class="text-6xl mb-4">${emoji}</div>
+                    <h2 class="text-4xl text-gray-800 font-display mb-2">Level Completed!</h2>
+                    <h3 class="text-2xl text-${game.color.split('-')[1]}-600 font-bold mb-6">${game.title}</h3>
+                    
+                    <div class="bg-gray-100 rounded-2xl p-6 mb-8 inline-block shadow-inner">
+                        <p class="text-gray-500 font-bold uppercase text-sm mb-1">Final Score</p>
+                        <p class="text-5xl font-display text-gray-800">${score} <span class="text-2xl text-gray-400">/ ${maxScore}</span></p>
+                    </div>
+                    
+                    <p class="text-xl text-gray-700 mb-8 font-medium">${message}</p>
+                    
+                    <button onclick="renderMainMenu()" class="${game.color} hover:opacity-90 text-white font-bold py-4 px-8 rounded-xl shadow-lg transform transition active:scale-95 text-xl font-display tracking-wide w-full sm:w-auto">
+                        BACK TO MENU
+                    </button>
+                </div>
+            `;
+            
+            appDiv.innerHTML = html;
+        }
+
+        // --- INICIAR APP ---
+        window.onload = () => {
+            renderMainMenu();
+        };
+
+    </script>
+</body>
+</html>

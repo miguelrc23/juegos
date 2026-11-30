@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeux de Français - 5º Primaria</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mint:    #00c896;
+            --mint-d:  #009e77;
+            --sun:     #ffb703;
+            --sun-d:   #fb8500;
+            --sky:     #48cae4;
+            --sky-d:   #0096c7;
+            --plum:    #c77dff;
+            --plum-d:  #9b5de5;
+            --coral:   #ff6b6b;
+            --coral-d: #e63946;
+            --rose:    #f72585;
+            --rose-d:  #b5179e;
+            --bg:      #f7f9ff;
+            --white:   #ffffff;
+            --ink:     #1a1a2e;
+            --muted:   #6b7280;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 12px 40px;
+            overflow-x: hidden;
+        }
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.25;
+            z-index: -1;
+            animation: blobFloat 8s ease-in-out infinite alternate;
+        }
+        body::before { width:500px;height:500px;background:var(--mint);top:-150px;left:-150px; }
+        body::after  { width:400px;height:400px;background:var(--plum);bottom:-100px;right:-100px;animation-delay:-4s; }
+        @keyframes blobFloat { from{transform:scale(1) translate(0,0)}to{transform:scale(1.15) translate(30px,20px)} }
+
+        .app {
+            width: 100%;
+            max-width: 720px;
+            background: var(--white);
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+            overflow: hidden;
+        }
+
+        /* ── Transitions ── */
+        .screen { display: none; }
+        .screen.active { display: block; animation: screenIn 0.4s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes screenIn { from{opacity:0;transform:translateY(24px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)} }
+
+        /* ══════════════════════
+           MENU
+        ══════════════════════ */
+        .menu-hero {
+            background: linear-gradient(135deg,#0096c7 0%,#48cae4 40%,#00c896 100%);
+            padding: 40px 24px 50px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .menu-hero::before { content:'⭐🌟✨💫⭐🌟✨💫⭐';position:absolute;top:10px;left:0;right:0;font-size:1.2em;opacity:.3;letter-spacing:6px; }
+        .hero-emoji { font-size:3.5em;display:block;animation:bounce 2s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
+        @keyframes bounce { 0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)} }
+        .menu-hero h1 { font-family:'Baloo 2',cursive;color:white;font-size:2.4em;font-weight:800;text-shadow:0 3px 10px rgba(0,0,0,.2);margin:10px 0 6px; }
+        .menu-hero p  { color:rgba(255,255,255,.9);font-size:1.05em;font-weight:600; }
+
+        .menu-body { padding: 28px 24px 36px; }
+
+        .name-card {
+            background: linear-gradient(135deg,#fff9e6,#fff3cd);
+            border: 2.5px solid var(--sun);
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+        }
+        .name-card label { display:block;font-weight:800;font-size:1em;color:var(--sun-d);margin-bottom:10px; }
+        .name-card input {
+            width:100%;padding:13px 16px;font-size:1.1em;font-family:'Nunito',sans-serif;font-weight:700;
+            border:2.5px solid #ffc107;border-radius:12px;background:white;color:var(--ink);
+            outline:none;transition:border-color .2s,box-shadow .2s;
+        }
+        .name-card input:focus { border-color:var(--sun-d);box-shadow:0 0 0 4px rgba(255,183,3,.2); }
+        .name-card input::placeholder { color:#bbb;font-weight:600; }
+
+        .section-label { font-family:'Baloo 2',cursive;font-size:1.1em;font-weight:700;color:var(--ink);margin-bottom:16px;display:flex;align-items:center;gap:8px; }
+
+        .cards-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px; }
+
+        .quiz-card {
+            border-radius:20px;padding:22px 16px;cursor:pointer;
+            transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s;
+            text-align:center;border:3px solid transparent;position:relative;overflow:hidden;
+        }
+        .quiz-card::after { content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;background:rgba(255,255,255,.25); }
+        .quiz-card:hover { transform:translateY(-6px) scale(1.02);box-shadow:0 16px 40px rgba(0,0,0,.15); }
+        .quiz-card:hover::after { opacity:1; }
+        .quiz-card.green  { background:linear-gradient(145deg,#d3fbe8,#a8f0c6);border-color:var(--mint); }
+        .quiz-card.purple { background:linear-gradient(145deg,#efd6ff,#d9a8ff);border-color:var(--plum); }
+        .quiz-card.orange { background:linear-gradient(145deg,#ffe8cc,#ffcc80);border-color:var(--sun-d); }
+        .quiz-card.pink   { background:linear-gradient(145deg,#ffd6f0,#ffb3e0);border-color:var(--rose); }
+        .quiz-card .card-icon { font-size:3.2em;display:block;margin-bottom:8px; }
+        .quiz-card h2 { font-family:'Baloo 2',cursive;font-size:1.1em;font-weight:800;color:var(--ink);margin-bottom:6px; }
+        .quiz-card p  { font-size:.82em;color:#555;font-weight:600;line-height:1.4; }
+
+        /* Badge de resultado en tarjetas del menú */
+        .card-badge {
+            display: none;
+            position: absolute;
+            top: 10px; right: 10px;
+            background: white;
+            border-radius: 30px;
+            padding: 4px 10px;
+            font-size: .78em;
+            font-weight: 800;
+            color: var(--ink);
+            box-shadow: 0 2px 8px rgba(0,0,0,.15);
+            border: 2px solid var(--mint);
+        }
+        .card-badge.show { display: block; }
+
+        /* ══════════════════════
+           SHARED HEADER
+        ══════════════════════ */
+        .quiz-header {
+            padding: 16px 20px 14px;
+            background: linear-gradient(135deg,#0096c7,#48cae4);
+            color: white;
+        }
+        .quiz-header-top { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px; }
+        .quiz-header h1  { font-family:'Baloo 2',cursive;font-size:1.15em;font-weight:800;flex:1; }
+
+        .scoreboard { display:flex;gap:8px;flex-shrink:0; }
+        .score-pill {
+            background:rgba(255,255,255,.25);border-radius:30px;padding:5px 12px;
+            font-size:.93em;font-weight:800;display:flex;align-items:center;gap:4px;
+            backdrop-filter:blur(6px);
+        }
+        .score-pill.hits   { color:#d3fbe8; }
+        .score-pill.misses { color:#ffe8cc; }
+
+        .home-btn {
+            background: rgba(255,255,255,.22);
+            border: 2px solid rgba(255,255,255,.5);
+            color: white;
+            border-radius: 30px;
+            padding: 6px 14px;
+            font-family: 'Baloo 2', cursive;
+            font-size: .88em;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s;
+            flex-shrink: 0;
+        }
+        .home-btn:hover { background: rgba(255,255,255,.38); }
+
+        .progress-wrap { background:rgba(255,255,255,.2);border-radius:10px;height:10px;overflow:hidden;margin-bottom:6px; }
+        .progress-fill { height:100%;background:white;border-radius:10px;width:0%;transition:width .5s ease; }
+        .q-counter { font-size:.82em;font-weight:700;opacity:.85; }
+
+        /* ══════════════════════
+           QUIZ BODY (choice)
+        ══════════════════════ */
+        .quiz-body { padding: 26px 22px 30px; }
+
+        .q-image-box {
+            text-align:center;background:linear-gradient(135deg,#f0f9ff,#e0f4ff);
+            border-radius:20px;padding:20px;margin-bottom:14px;font-size:4.5em;line-height:1.2;
+            box-shadow:inset 0 3px 10px rgba(0,150,200,.08);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+        }
+        .q-image-box .flag-img { width:140px;height:auto;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:block; }
+        .q-image-box .img-label {
+            font-family:'Baloo 2',cursive;font-size:.32em;font-weight:800;color:var(--ink);
+            background:white;border-radius:30px;padding:4px 16px;
+            box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap;
+        }
+        .q-image-box.pop { animation:imagePop .35s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes imagePop { from{transform:scale(.8);opacity:.5}to{transform:scale(1);opacity:1} }
+
+        .q-text { font-family:'Baloo 2',cursive;font-size:1.3em;font-weight:700;color:var(--ink);text-align:center;margin-bottom:6px; }
+        .q-instruction { text-align:center;color:var(--muted);font-size:.9em;font-weight:700;margin-bottom:20px; }
+
+        .options-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px; }
+
+        .option-btn {
+            font-family:'Nunito',sans-serif;font-size:1.1em;font-weight:800;padding:14px 10px;
+            border:3px solid #c8ecff;border-radius:16px;background:#e8f7ff;color:var(--sky-d);cursor:pointer;
+            transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .15s,border-color .15s,box-shadow .15s;
+        }
+        .option-btn:hover:not(:disabled) { background:#cdf0ff;transform:translateY(-3px) scale(1.02);box-shadow:0 6px 16px rgba(0,150,200,.2); }
+        .option-btn.selected  { background:#fff3b0;border-color:var(--sun);color:var(--sun-d);transform:scale(1.03); }
+        .option-btn.correct   { background:#c6f7d6!important;border-color:var(--mint)!important;color:var(--mint-d)!important;animation:correctPop .5s cubic-bezier(.34,1.56,.64,1); }
+        .option-btn.incorrect { background:#ffd6d6!important;border-color:var(--coral)!important;color:var(--coral-d)!important;animation:shake .4s ease; }
+        .option-btn:disabled  { cursor:not-allowed; }
+
+        @keyframes correctPop { 0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)} }
+        @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)} }
+
+        /* ══════════════════════
+           WRITING BODY
+        ══════════════════════ */
+        .write-body { padding: 24px 22px 30px; }
+
+        .write-sentence {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.35em;
+            font-weight: 700;
+            color: var(--ink);
+            text-align: center;
+            line-height: 1.7;
+            background: linear-gradient(135deg,#f0f9ff,#e0f4ff);
+            border-radius: 20px;
+            padding: 20px 16px;
+            margin-bottom: 16px;
+        }
+        .write-blank {
+            display: inline-block;
+            min-width: 70px;
+            border-bottom: 3px solid var(--sky-d);
+            color: var(--sky-d);
+            padding: 0 4px;
+        }
+
+        .write-hint-box {
+            background: linear-gradient(135deg,#fff9e6,#fff3cd);
+            border: 2px solid var(--sun);
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .hint-label { font-size:.82em;font-weight:800;color:var(--sun-d);margin-bottom:4px; }
+        .hint-text  { font-family:'Baloo 2',cursive;font-size:1.25em;font-weight:700;color:var(--ink);letter-spacing:2px; }
+
+        .write-input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1.15em;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            border: 3px solid #c8ecff;
+            border-radius: 16px;
+            color: var(--ink);
+            outline: none;
+            margin-bottom: 18px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .write-input:focus { border-color:var(--sky-d);box-shadow:0 0 0 4px rgba(0,150,200,.15); }
+        .write-input.correct-input   { border-color:var(--mint)!important;background:#c6f7d6; }
+        .write-input.incorrect-input { border-color:var(--coral)!important;background:#ffd6d6; }
+
+        /* ══════════════════════
+           FEEDBACK + BUTTONS
+        ══════════════════════ */
+        .feedback-box {
+            display:none;padding:14px 18px;border-radius:14px;font-weight:700;font-size:1em;
+            text-align:center;animation:feedIn .4s cubic-bezier(.34,1.56,.64,1);margin-bottom:14px;
+        }
+        @keyframes feedIn { from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)} }
+        .feedback-box.ok  { background:#d3fbe8;color:#1a7a4a;border:2px solid #a8f0c6; }
+        .feedback-box.bad { background:#ffe4e4;color:#c0392b;border:2px solid #ffb3b3; }
+
+        .action-btn {
+            display:none;width:100%;padding:15px;font-family:'Baloo 2',cursive;font-size:1.2em;font-weight:700;
+            color:white;border:none;border-radius:16px;cursor:pointer;
+            transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;margin-top:8px;
+        }
+        .action-btn:hover { transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.18); }
+        .action-btn.check { background:linear-gradient(135deg,var(--sun-d),var(--sun)); }
+        .action-btn.next  { background:linear-gradient(135deg,var(--sky-d),var(--sky)); }
+        .action-btn.green { background:linear-gradient(135deg,var(--mint-d),var(--mint)); }
+        .action-btn.grey  { background:linear-gradient(135deg,#9ca3af,#6b7280); }
+        .action-btn.rose  { background:linear-gradient(135deg,var(--rose-d),var(--rose)); }
+
+        /* ══════════════════════
+           RESULTS
+        ══════════════════════ */
+        #result-screen { padding:40px 24px 36px;text-align:center; }
+        .result-banner { font-size:3em;animation:spin .6s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes spin { from{transform:rotate(-30deg) scale(.5);opacity:0}to{transform:rotate(0) scale(1);opacity:1} }
+        #result-screen h1 { font-family:'Baloo 2',cursive;font-size:2em;color:var(--mint-d);margin:10px 0 4px; }
+        .student-badge { display:inline-block;background:#f0f4ff;border-radius:30px;padding:6px 18px;font-weight:700;color:var(--ink);font-size:.95em;margin:4px 0 2px; }
+        .quiz-badge    { display:inline-block;background:#e0f7ff;border-radius:30px;padding:4px 14px;font-weight:700;color:var(--sky-d);font-size:.85em;margin-bottom:24px; }
+        .results-row   { display:flex;gap:14px;justify-content:center;margin-bottom:24px;flex-wrap:wrap; }
+        .result-tile   { background:#f7f9ff;border-radius:18px;padding:18px 22px;min-width:110px;border:2px solid #e5e9f5; }
+        .result-tile h3 { font-size:2.2em;font-weight:800; }
+        .result-tile p  { font-size:.82em;color:var(--muted);font-weight:700;margin-top:2px; }
+        .result-tile.good h3 { color:var(--mint-d); }
+        .result-tile.bad  h3 { color:var(--coral-d); }
+        .grade-ring {
+            width:110px;height:110px;border-radius:50%;
+            background:conic-gradient(var(--sun) 0%,var(--sun-d) 100%);
+            display:flex;align-items:center;justify-content:center;
+            margin:0 auto 6px;box-shadow:0 8px 24px rgba(255,183,3,.4);
+            animation:ringIn .6s cubic-bezier(.34,1.56,.64,1) .2s both;
+        }
+        @keyframes ringIn { from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1} }
+        .grade-ring span {
+            font-family:'Baloo 2',cursive;font-size:2.4em;color:white;font-weight:800;
+            text-shadow:0 2px 6px rgba(0,0,0,.2);background:rgba(0,0,0,.05);
+            width:85px;height:85px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        }
+        .grade-label  { font-size:.85em;font-weight:700;color:var(--muted);margin-bottom:16px; }
+        .feedback-msg { font-family:'Baloo 2',cursive;font-size:1.4em;font-weight:800;color:var(--ink);margin-bottom:22px; }
+        .classroom-box {
+            background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fbbf24;
+            border-radius:16px;padding:18px 20px;text-align:left;font-size:.9em;
+            color:#78350f;font-weight:600;line-height:1.7;margin-bottom:16px;
+        }
+        .classroom-box strong { font-weight:800; }
+
+        /* Confetti */
+        .confetti-wrap { position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;overflow:hidden; }
+        .confetti-particle { position:absolute;top:-20px;border-radius:3px;opacity:.9;animation:confettiFall linear forwards; }
+        @keyframes confettiFall { 0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+        /* Responsive */
+        @media(max-width:480px){
+            .options-grid{grid-template-columns:1fr}
+            .cards-grid{grid-template-columns:1fr}
+            .menu-hero h1{font-size:1.9em}
+            .quiz-header h1{font-size:1em}
+        }
+        @media print {
+            body,.app{background:white;box-shadow:none;padding:0}
+            .action-btn,.classroom-box{display:none!important}
+        }
+    </style>
+</head>
+<body>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<div class="app">
+
+    <!-- ═══ MENU ═══ -->
+    <div id="menu-screen" class="screen active">
+        <div class="menu-hero">
+            <span class="hero-emoji">🇫🇷</span>
+            <h1>Jeux de Français</h1>
+            <p>¡Aprende y repasa jugando! ✨</p>
+        </div>
+        <div class="menu-body">
+            <div class="name-card">
+                <label>1️⃣ Escribe tu nombre primero:</label>
+                <input type="text" id="name-input" placeholder="Nombre y primer apellido" autocomplete="off">
+            </div>
+            <div class="section-label">2️⃣ Elige tu misión:</div>
+            <div class="cards-grid">
+                <div class="quiz-card green" onclick="startQuiz('descriptions')">
+                    <span class="card-badge" id="badge-descriptions"></span>
+                    <span class="card-icon">🧍‍♂️</span>
+                    <h2>Les descriptions physiques</h2>
+                    <p>Repasa cómo describir personas: alto, rubio, gordo…</p>
+                </div>
+                <div class="quiz-card purple" onclick="startQuiz('vocabulaire')">
+                    <span class="card-badge" id="badge-vocabulaire"></span>
+                    <span class="card-icon">🎨🌍</span>
+                    <h2>Les couleurs et matières</h2>
+                    <p>Repasa los colores y las asignaturas del colegio.</p>
+                </div>
+                <div class="quiz-card orange" onclick="startQuiz('animaux')">
+                    <span class="card-badge" id="badge-animaux"></span>
+                    <span class="card-icon">🐾</span>
+                    <h2>Les animaux</h2>
+                    <p>¿Sabes cómo se llaman los animales en francés?</p>
+                </div>
+                <div class="quiz-card pink" onclick="startWriting()">
+                    <span class="card-badge" id="badge-ecriture"></span>
+                    <span class="card-icon">✍️</span>
+                    <h2>Complète les phrases !</h2>
+                    <p>Escribe la palabra que falta para completar cada oración.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ QUIZ (opción múltiple) ═══ -->
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <div class="quiz-header-top">
+                <h1 id="quiz-title">Quiz</h1>
+                <div class="scoreboard">
+                    <div class="score-pill hits">✅ <span id="live-hits">0</span></div>
+                    <div class="score-pill misses">❌ <span id="live-misses">0</span></div>
+                </div>
+                <button class="home-btn" onclick="confirmHome()">🏠 Menú</button>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="q-counter" id="q-counter">Question 1 / X</div>
+        </div>
+        <div class="quiz-body">
+            <div class="q-image-box" id="q-image">?</div>
+            <div class="q-text" id="q-text">Question...</div>
+            <div class="q-instruction" id="q-instruction"></div>
+            <div class="options-grid" id="options-grid"></div>
+            <div class="feedback-box" id="feedback-box"></div>
+            <button class="action-btn check" id="check-btn" onclick="checkMultiple()">Vérifier ✅</button>
+            <button class="action-btn next"  id="next-btn"  onclick="nextQuestion()">Suivant ➡️</button>
+        </div>
+    </div>
+
+    <!-- ═══ WRITING ═══ -->
+    <div id="writing-screen" class="screen">
+        <div class="quiz-header">
+            <div class="quiz-header-top">
+                <h1>✍️ Complète les phrases !</h1>
+                <div class="scoreboard">
+                    <div class="score-pill hits">✅ <span id="w-hits">0</span></div>
+                    <div class="score-pill misses">❌ <span id="w-misses">0</span></div>
+                </div>
+                <button class="home-btn" onclick="confirmHome()">🏠 Menú</button>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill" id="w-progress"></div></div>
+            <div class="q-counter" id="w-counter">Question 1 / 18</div>
+        </div>
+        <div class="write-body">
+            <div class="q-image-box" id="w-image">?</div>
+            <div class="write-sentence" id="w-sentence">…</div>
+            <div class="write-hint-box">
+                <div class="hint-label">💡 Pista / Indice :</div>
+                <div class="hint-text" id="w-hint">…</div>
+            </div>
+            <input class="write-input" id="w-input" type="text"
+                   placeholder="Écris ta réponse ici…"
+                   autocomplete="off" autocorrect="off" spellcheck="false"
+                   onkeydown="if(event.key==='Enter')checkWriting()">
+            <div class="feedback-box" id="w-feedback"></div>
+            <button class="action-btn rose" id="w-check-btn" onclick="checkWriting()" style="display:block;">Vérifier ✅</button>
+            <button class="action-btn next" id="w-next-btn"  onclick="nextWriteQ()">Suivant ➡️</button>
+        </div>
+    </div>
+
+    <!-- ═══ RESULTS ═══ -->
+    <div id="result-screen" class="screen">
+        <div class="result-banner">🎉</div>
+        <h1>Félicitations !</h1>
+        <div class="student-badge" id="res-name">Élève : —</div><br>
+        <div class="quiz-badge"    id="res-quiz">Test : —</div>
+        <div class="results-row">
+            <div class="result-tile good"><h3 id="res-hits">0</h3><p>Aciertos ✅</p></div>
+            <div class="result-tile bad" ><h3 id="res-misses">0</h3><p>Fallos ❌</p></div>
+        </div>
+        <div class="grade-ring"><span id="res-grade">10</span></div>
+        <div class="grade-label">Nota final (sobre 10)</div>
+        <div class="feedback-msg" id="res-msg">Très bon travail !</div>
+        <div class="classroom-box">
+            <strong>📨 ¿Cómo enviar tu resultado al profe?</strong><br><br>
+            1. Abre <strong>Google Classroom</strong> y entra en la tarea de francés.<br>
+            2. Busca el apartado <strong>"Comentario privado"</strong> (abajo del todo).<br>
+            3. Escribe tu resultado así:<br>
+            <div id="classroom-msg-preview" style="background:white;border-radius:10px;padding:10px 14px;margin-top:10px;font-family:monospace;font-size:.95em;color:#1a1a2e;border:1.5px dashed #fbbf24;white-space:pre-line;"></div>
+            4. Pulsa el botón ➤ para enviarlo. ¡Listo!
+        </div>
+        <button class="action-btn grey" style="display:block;margin-top:14px;" onclick="goHome()">🏠 Volver al Menú</button>
+    </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// INLINE SVG FLAGS
+// ══════════════════════════════════════════
+function svgDataUrl(s){return'data:image/svg+xml,'+encodeURIComponent(s);}
+const FLAG_SVGS={
+    'es':svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#c60b1e"/><rect y="0.5" width="3" height="1" fill="#ffc400"/></svg>'),
+    'fr':svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ED2939"/></svg>'),
+    'gb':svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30"><rect width="60" height="30" fill="#012169"/><path d="M0,0 60,30 M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30 M60,0 0,30" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10"/><path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6"/></svg>')
+};
+function flagEmojiToCode(s){
+    const c=[...s];if(c.length<2)return null;
+    const a=c[0].codePointAt(0),b=c[1].codePointAt(0);
+    if(a>=0x1F1E6&&a<=0x1F1FF&&b>=0x1F1E6&&b<=0x1F1FF)
+        return String.fromCharCode(a-0x1F1E6+65)+String.fromCharCode(b-0x1F1E6+65);
+    return null;
+}
+function renderImg(raw){
+    const si=raw.indexOf(' ');
+    const flag=si!==-1?raw.slice(0,si):raw,label=si!==-1?raw.slice(si+1):'';
+    const code=flagEmojiToCode(flag);
+    if(code){
+        const cc=code.toLowerCase(),src=FLAG_SVGS[cc]||'';
+        const lh=label?`<span class="img-label">${label}</span>`:'';
+        if(src)return`<img class="flag-img" src="${src}" alt="${cc.toUpperCase()}">${lh}`;
+        return`<span>${raw}</span>`;
+    }
+    return raw;
+}
+
+// ══════════════════════════════════════════
+// DATA – DESCRIPTIONS
+// ══════════════════════════════════════════
+const quizDescriptions=[
+    {type:'single',img:"🧍‍♂️",text:"Il joue au basket. Il est...",options:["grand","petit","gros","mince"],answer:[0],rationale:"¡Correcto! 'Grand' significa alto."},
+    {type:'single',img:"👱‍♀️",text:"Elle est...",options:["rousse","blonde","brune","châtain"],answer:[1],rationale:"¡Muy bien! Pelo amarillo = blonde."},
+    {type:'single',img:"🎅",text:"Le Père Noël est...",options:["mince","petit","gros","roux"],answer:[2],rationale:"¡Exacto! 'Gros' significa gordo."},
+    {type:'single',img:"🏃‍♀️",text:"Elle court très vite. Elle est...",options:["grosse","mince","grande","rousse"],answer:[1],rationale:"¡Bravo! 'Mince' significa delgada."},
+    {type:'single',img:"👨‍🦰",text:"Il est...",options:["brun","roux","blond","châtain"],answer:[1],rationale:"¡Correcto! 'Roux' es pelirrojo."},
+    {type:'single',img:"👶",text:"Le bébé est...",options:["grand","mince","petit","gros"],answer:[2],rationale:"¡Genial! 'Petit' significa pequeño."},
+    {type:'single',img:"💇‍♀️",text:"Qu'est-ce que c'est ?",options:["Le nez","Les yeux","Les cheveux","Les bras"],answer:[2],rationale:"¡Muy bien! 'Les cheveux' es el pelo."},
+    {type:'single',img:"👨🏻",text:"Il est...",options:["roux","blond","brun","mince"],answer:[2],rationale:"¡Exacto! 'Brun' significa moreno."},
+    {type:'single',img:"🇪🇸 Él es rubio",text:"En français :",options:["Il est roux","Il est brun","Il est blond","Il est grand"],answer:[2],rationale:"¡Correcto! Rubio = blond."},
+    {type:'single',img:"🇪🇸 Ella es delgada",text:"En français :",options:["Elle est grosse","Elle est mince","Elle est petite","Elle est brune"],answer:[1],rationale:"¡Bravo! Delgada = mince."},
+    {type:'single',img:"🇪🇸 Él es bajo",text:"En français :",options:["Il est grand","Il est gros","Il est petit","Il est mince"],answer:[2],rationale:"¡Correcto! Bajo = petit."},
+    {type:'single',img:"🇪🇸 Ella es pelirroja",text:"En français :",options:["Elle est blonde","Elle est rousse","Elle est châtain","Elle est brune"],answer:[1],rationale:"¡Perfecto! Pelirroja = rousse."},
+    {type:'single',img:"🇫🇷 Il est gros",text:"En espagnol :",options:["Él es alto","Él es gordo","Él es rubio","Él es delgado"],answer:[1],rationale:"¡Muy bien! Gros = gordo."},
+    {type:'single',img:"🇫🇷 Elle est grande",text:"En espagnol :",options:["Ella es baja","Ella es vieja","Ella es alta","Ella es gorda"],answer:[2],rationale:"¡Exacto! Grande = alta."},
+    {type:'single',img:"🇫🇷 Il est brun",text:"En espagnol :",options:["Él es pelirrojo","Él es moreno","Él es rubio","Él es castaño"],answer:[1],rationale:"¡Correcto! Brun = moreno."},
+    {type:'multiple',img:"👨🏻",text:"Il mesure 2 mètres. Il est... (Elige 2 adjetivos)",options:["grand","petit","roux","brun"],answer:[0,3],rationale:"¡Bravo! Es alto (grand) y moreno (brun)."},
+    {type:'multiple',img:"👱‍♀️",text:"C'est un bébé. Elle est... (Elige 2 adjetivos)",options:["grande","petite","brune","blonde"],answer:[1,3],rationale:"¡Genial! Es pequeña (petite) y rubia (blonde)."},
+    {type:'multiple',img:"👨‍🦰",text:"Il adore manger des pizzas. Il est... (Elige 2)",options:["gros","mince","brun","roux"],answer:[0,3],rationale:"¡Perfecto! Es gordo (gros) y pelirrojo (roux)."}
+];
+
+// ══════════════════════════════════════════
+// DATA – COULEURS & MATIÈRES
+// ══════════════════════════════════════════
+const quizVocabulaire=[
+    {type:'single',img:"🔴",text:"C'est de quelle couleur ?",options:["bleu","rouge","jaune","vert"],answer:[1],rationale:"¡Correcto! Rojo = rouge."},
+    {type:'single',img:"🔵",text:"C'est de quelle couleur ?",options:["noir","marron","bleu","blanc"],answer:[2],rationale:"¡Muy bien! Azul = bleu."},
+    {type:'single',img:"🟢",text:"C'est de quelle couleur ?",options:["vert","gris","rose","orange"],answer:[0],rationale:"¡Exacto! Verde = vert."},
+    {type:'single',img:"🟡",text:"C'est de quelle couleur ?",options:["blanc","violet","rouge","jaune"],answer:[3],rationale:"¡Bravo! Amarillo = jaune."},
+    {type:'single',img:"⚫",text:"C'est de quelle couleur ?",options:["noir","marron","gris","rose"],answer:[0],rationale:"¡Correcto! Negro = noir."},
+    {type:'single',img:"⚪",text:"C'est de quelle couleur ?",options:["gris","blanc","violet","orange"],answer:[1],rationale:"¡Genial! Blanco = blanc."},
+    {type:'single',img:"🟤",text:"C'est de quelle couleur ?",options:["jaune","noir","marron","vert"],answer:[2],rationale:"¡Correcto! Marrón = marron."},
+    {type:'single',img:"🟣",text:"C'est de quelle couleur ?",options:["violet","bleu","rose","rouge"],answer:[0],rationale:"¡Muy bien! Morado = violet."},
+    {type:'single',img:"🌸",text:"La fleur est...",options:["orange","rose","gris","marron"],answer:[1],rationale:"¡Exacto! Rosa = rose."},
+    {type:'single',img:"📙",text:"Le cahier est...",options:["vert","noir","orange","rouge"],answer:[2],rationale:"¡Bravo! Naranja = orange."},
+    {type:'single',img:"🐀",text:"La souris est de couleur...",options:["bleu","blanc","gris","jaune"],answer:[2],rationale:"¡Correcto! Gris = gris."},
+    {type:'single',img:"🌍",text:"Quelle matière c'est ?",options:["le français","l'histoire-géo","le sport","la musique"],answer:[1],rationale:"¡Genial! El globo = l'histoire-géographie."},
+    {type:'single',img:"🧮",text:"Quelle matière c'est ?",options:["le dessin","les mathématiques","l'anglais","les sciences"],answer:[1],rationale:"¡Correcto! Ábaco = les mathématiques."},
+    {type:'single',img:"🔬",text:"Quelle matière c'est ?",options:["les sciences","la musique","le français","le sport"],answer:[0],rationale:"¡Muy bien! Microscopio = les sciences."},
+    {type:'single',img:"🇬🇧",text:"Quelle matière c'est ?",options:["le dessin","les mathématiques","l'anglais","l'histoire-géo"],answer:[2],rationale:"¡Exacto! Bandera UK = l'anglais."},
+    {type:'single',img:"🎾",text:"Quelle matière c'est ?",options:["la musique","le français","les sciences","le sport"],answer:[3],rationale:"¡Bravo! Raqueta = le sport."},
+    {type:'single',img:"🎵",text:"Quelle matière c'est ?",options:["la musique","le dessin","les mathématiques","l'anglais"],answer:[0],rationale:"¡Correcto! Notas musicales = la musique."},
+    {type:'single',img:"🎨",text:"Quelle matière c'est ?",options:["le sport","le dessin","l'histoire-géo","les sciences"],answer:[1],rationale:"¡Genial! Pinturas = le dessin."},
+    {type:'single',img:"🇫🇷",text:"Quelle matière c'est ?",options:["le français","l'anglais","la musique","le sport"],answer:[0],rationale:"¡Muy bien! Bandera francesa = le français."},
+    {type:'multiple',img:"🇫🇷",text:"Quelles sont les couleurs du drapeau français ? (Elige 3)",options:["bleu","vert","blanc","rouge","jaune"],answer:[0,2,3],rationale:"¡Parfait! Bleu, Blanc, Rouge."}
+];
+
+// ══════════════════════════════════════════
+// DATA – ANIMAUX
+// ══════════════════════════════════════════
+const quizAnimaux=[
+    {type:'single',img:"🐶",text:"Quel est cet animal ?",options:["le chat","le chien","le lapin","le cheval"],answer:[1],rationale:"¡Correcto! El perro = le chien."},
+    {type:'single',img:"🐱",text:"Quel est cet animal ?",options:["le chien","l'oiseau","le chat","le lapin"],answer:[2],rationale:"¡Muy bien! El gato = le chat."},
+    {type:'single',img:"🐰",text:"Quel est cet animal ?",options:["le lapin","le cochon","la vache","le renard"],answer:[0],rationale:"¡Exacto! El conejo = le lapin."},
+    {type:'single',img:"🐴",text:"Quel est cet animal ?",options:["le chien","le cheval","le mouton","le loup"],answer:[1],rationale:"¡Bravo! El caballo = le cheval."},
+    {type:'single',img:"🐮",text:"Quel est cet animal ?",options:["le cochon","la poule","la vache","le mouton"],answer:[2],rationale:"¡Correcto! La vaca = la vache."},
+    {type:'single',img:"🐷",text:"Quel est cet animal ?",options:["le lapin","le cochon","le loup","le cheval"],answer:[1],rationale:"¡Genial! El cerdo = le cochon."},
+    {type:'single',img:"🐸",text:"Quel est cet animal ?",options:["le serpent","la grenouille","le poisson","le canard"],answer:[1],rationale:"¡Muy bien! La rana = la grenouille."},
+    {type:'single',img:"🦁",text:"Quel est cet animal ?",options:["le loup","le lion","le tigre","l'ours"],answer:[1],rationale:"¡Exacto! El león = le lion."},
+    {type:'single',img:"🐘",text:"Quel est cet animal ?",options:["l'éléphant","le rhinocéros","l'hippopotame","la girafe"],answer:[0],rationale:"¡Bravo! El elefante = l'éléphant."},
+    {type:'single',img:"🦒",text:"Quel est cet animal ?",options:["le zèbre","l'éléphant","la girafe","le chameau"],answer:[2],rationale:"¡Correcto! La jirafa = la girafe."},
+    {type:'single',img:"🦊",text:"Quel est cet animal ?",options:["le loup","le renard","le chien","le tigre"],answer:[1],rationale:"¡Genial! El zorro = le renard."},
+    {type:'single',img:"🐦",text:"Quel est cet animal ?",options:["le poisson","le serpent","l'oiseau","la grenouille"],answer:[2],rationale:"¡Muy bien! El pájaro = l'oiseau."},
+    {type:'single',img:"🇪🇸 El gato",text:"En français :",options:["le chien","le chat","le lapin","l'oiseau"],answer:[1],rationale:"¡Correcto! Gato = le chat."},
+    {type:'single',img:"🇪🇸 El caballo",text:"En français :",options:["le mouton","la vache","le cheval","le cochon"],answer:[2],rationale:"¡Bravo! Caballo = le cheval."},
+    {type:'single',img:"🇫🇷 Le lapin",text:"En espagnol :",options:["el pájaro","el ratón","el gato","el conejo"],answer:[3],rationale:"¡Exacto! Le lapin = el conejo."},
+    {type:'single',img:"🇫🇷 La vache",text:"En espagnol :",options:["el cerdo","la oveja","la vaca","la gallina"],answer:[2],rationale:"¡Correcto! La vache = la vaca."},
+    {type:'multiple',img:"🌲",text:"¿Cuáles son animales del bosque? (Elige 3)",options:["le loup","le lion","le renard","la vache","l'ours"],answer:[0,2,4],rationale:"¡Parfait! Le loup, le renard y l'ours son del bosque."},
+    {type:'multiple',img:"🐾",text:"¿Cuáles son animaux domésticos? (Elige 2)",options:["le chat","le lion","le chien","l'éléphant"],answer:[0,2],rationale:"¡Bravo! Le chat (gato) y le chien (perro) son mascotas."}
+];
+
+// ══════════════════════════════════════════
+// DATA – WRITING (18 preguntas, sin animales)
+// answer: array de respuestas aceptadas (comparación sin acentos)
+// ══════════════════════════════════════════
+const writingQuestions=[
+    // COULEURS
+    {img:"🌤️",  sentence:"Le ciel est _____.",        answer:["bleu"],            hint:"b _ _ u",                           rationale:"¡Correcto! El cielo es azul → bleu"},
+    {img:"🍅",  sentence:"Les tomates sont _____.",   answer:["rouges","rouge"],  hint:"r _ _ g _ s",                       rationale:"¡Muy bien! Las tomates son rojas → rouges"},
+    {img:"🌿",  sentence:"L'herbe est _____.",        answer:["verte","vert"],    hint:"Anagrama ✏️   e · r · t · v · e",   rationale:"¡Bravo! La hierba es verde → verte"},
+    {img:"☀️",  sentence:"Le soleil est _____.",      answer:["jaune"],           hint:"j _ u _ e",                         rationale:"¡Exacto! El sol es amarillo → jaune"},
+    {img:"❄️⛄", sentence:"La neige est _____.",      answer:["blanche","blanc"], hint:"_ _ _ _ _ _ _  (7 letras)",         rationale:"¡Genial! La nieve es blanca → blanche"},
+    {img:"🍫",  sentence:"Le chocolat est _____.",    answer:["marron"],          hint:"m _ r _ o n",                       rationale:"¡Correcto! El chocolate es marrón → marron"},
+    // MATIÈRES
+    {img:"⚽🏃", sentence:"Je joue au foot et je cours. C'est le _____.",            answer:["sport"],              hint:"s _ o _ t",                                   rationale:"¡Muy bien! Jugar y correr → le sport"},
+    {img:"📖✏️", sentence:"Je lis et j'écris en français. C'est le _____.",          answer:["français","francais"],hint:"f _ a _ ç _ _ s",                             rationale:"¡Correcto! Leer y escribir → le français"},
+    {img:"🎤🎵", sentence:"Je chante des chansons. C'est la _____.",                 answer:["musique"],            hint:"_ u s _ q _ e",                               rationale:"¡Bravo! Cantar → la musique"},
+    {img:"🔬",  sentence:"J'utilise un microscope. C'est les _____.",               answer:["sciences"],           hint:"Anagrama ✏️   s · e · c · n · i · e · c · s",  rationale:"¡Exacto! Microscopio → les sciences"},
+    {img:"🎨🖍️", sentence:"Je dessine avec des crayons de couleur. C'est le _____.", answer:["dessin"],             hint:"d _ s _ i n",                                 rationale:"¡Genial! Dibujar → le dessin"},
+    {img:"🎭📚", sentence:"J'apprends le vocabulaire de Shakespeare. C'est _____.",  answer:["l'anglais","anglais"],hint:"_ ' a n g _ a _ s",                           rationale:"¡Correcto! Shakespeare → l'anglais"},
+    // DESCRIPTIONS
+    {img:"📏🏀", sentence:"Il mesure 1m90. Il est _____.",                   answer:["grand"],         hint:"_ _ _ _ _  (5 letras)",           rationale:"¡Bravo! 1m90 → il est grand"},
+    {img:"🏃‍♀️", sentence:"Elle fait beaucoup de sport. Elle est _____.",    answer:["mince"],         hint:"m _ n _ e",                       rationale:"¡Muy bien! Deportista y delgada → mince"},
+    {img:"👱‍♂️", sentence:"Il a les cheveux jaunes. Il est _____.",          answer:["blond"],         hint:"b l _ n _",                       rationale:"¡Correcto! Pelo amarillo = rubio → blond"},
+    {img:"👩‍🦰", sentence:"Elle a les cheveux orange. Elle est _____.",      answer:["rousse","roux"], hint:"r _ u _ s e",                     rationale:"¡Exacto! Pelo naranja = pelirroja → rousse"},
+    {img:"👶",  sentence:"Le bébé ne marche pas encore. Il est _____.",     answer:["petit"],         hint:"Anagrama ✏️   t · i · t · e · p",  rationale:"¡Genial! El bebé es pequeño → petit"},
+    {img:"🍔🍟", sentence:"Il adore manger des hamburgers. Il est _____.",   answer:["gros"],          hint:"_ _ o s",                         rationale:"¡Correcto! Le encanta comer → il est gros"}
+];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let questions=[],quizTitle="",quizKey="",qIndex=0,hits=0,misses=0;
+let selectedMultiple=[],answered=false,studentName="";
+let wIndex=0,wHits=0,wMisses=0,wAnswered=false;
+const menuResults={descriptions:null,vocabulaire:null,animaux:null,ecriture:null};
+const QUIZZES={
+    descriptions:{data:quizDescriptions,title:"Les descriptions physiques"},
+    vocabulaire: {data:quizVocabulaire, title:"Les couleurs et les matières"},
+    animaux:     {data:quizAnimaux,      title:"Les animaux 🐾"}
+};
+
+// ══════════════════════════════════════════
+// SCREEN / NAV UTILS
+// ══════════════════════════════════════════
+function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='none';});
+    const el=document.getElementById(id);
+    el.style.display='block';
+    requestAnimationFrame(()=>el.classList.add('active'));
+}
+function goHome(){updateMenuBadges();showScreen('menu-screen');}
+function confirmHome(){if(confirm("¿Seguro que quieres salir? Perderás el progreso de este intento."))goHome();}
+function validateName(){
+    studentName=document.getElementById('name-input').value.trim();
+    if(!studentName){
+        const inp=document.getElementById('name-input');
+        inp.focus();inp.style.borderColor='#ff6b6b';inp.style.boxShadow='0 0 0 4px rgba(255,107,107,.2)';
+        setTimeout(()=>{inp.style.borderColor='';inp.style.boxShadow='';},1500);
+        return false;
+    }
+    return true;
+}
+
+// ══════════════════════════════════════════
+// MENU BADGES
+// ══════════════════════════════════════════
+function updateMenuBadges(){
+    const map={descriptions:'badge-descriptions',vocabulaire:'badge-vocabulaire',animaux:'badge-animaux',ecriture:'badge-ecriture'};
+    for(const[key,id]of Object.entries(map)){
+        const res=menuResults[key];
+        const el=document.getElementById(id);
+        if(res){el.textContent=`⭐ ${res.grade}/10`;el.classList.add('show');}
+    }
+}
+
+// ══════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════
+function launchConfetti(){
+    const wrap=document.getElementById('confetti-wrap');wrap.innerHTML='';
+    const cols=['#00c896','#ffb703','#48cae4','#c77dff','#ff6b6b','#a8e063','#fff'];
+    for(let i=0;i<80;i++){
+        const p=document.createElement('div');p.className='confetti-particle';
+        const sz=Math.random()*10+6;
+        p.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'3px'};animation-duration:${Math.random()*2+1.5}s;animation-delay:${Math.random()}s;`;
+        wrap.appendChild(p);
+    }
+    setTimeout(()=>wrap.innerHTML='',4000);
+}
+
+// ══════════════════════════════════════════
+// QUIZ (multiple choice)
+// ══════════════════════════════════════════
+function startQuiz(type){
+    if(!validateName())return;
+    const q=QUIZZES[type];
+    questions=[...q.data];quizTitle=q.title;quizKey=type;
+    qIndex=0;hits=0;misses=0;
+    document.getElementById('quiz-title').innerText=quizTitle;
+    showScreen('quiz-screen');loadQ();
+}
+function updateScoreboard(){
+    document.getElementById('live-hits').innerText=hits;
+    document.getElementById('live-misses').innerText=misses;
+}
+function loadQ(){
+    const q=questions[qIndex];
+    answered=false;selectedMultiple=[];
+    const imgBox=document.getElementById('q-image');
+    imgBox.classList.remove('pop');imgBox.innerHTML=renderImg(q.img);
+    void imgBox.offsetWidth;imgBox.classList.add('pop');
+    document.getElementById('q-text').innerText=q.text;
+    document.getElementById('q-counter').innerText=`Question ${qIndex+1} / ${questions.length}`;
+    document.getElementById('progress-fill').style.width=`${(qIndex/questions.length)*100}%`;
+    document.getElementById('q-instruction').innerText=q.type==='multiple'
+        ?`👉 Selecciona ${q.answer.length} opciones y pulsa "Vérifier"`
+        :'👉 Toca 1 opción para responder';
+    document.getElementById('feedback-box').style.display='none';
+    document.getElementById('check-btn').style.display='none';
+    document.getElementById('next-btn').style.display='none';
+    const grid=document.getElementById('options-grid');
+    grid.innerHTML='';
+    q.options.forEach((opt,i)=>{
+        const btn=document.createElement('button');btn.className='option-btn';btn.innerText=opt;
+        btn.onclick=()=>handleClick(i,btn);grid.appendChild(btn);
+    });
+}
+function handleClick(idx,btn){
+    if(answered)return;
+    const q=questions[qIndex];
+    if(q.type==='single'){answered=true;evalSingle(idx,btn);}
+    else{
+        const n=q.answer.length;
+        if(selectedMultiple.includes(idx)){selectedMultiple=selectedMultiple.filter(i=>i!==idx);btn.classList.remove('selected');}
+        else if(selectedMultiple.length<n){selectedMultiple.push(idx);btn.classList.add('selected');}
+        document.getElementById('check-btn').style.display=selectedMultiple.length===n?'block':'none';
+    }
+}
+function evalSingle(idx,btn){
+    const q=questions[qIndex];
+    const ok=idx===q.answer[0];
+    const all=document.querySelectorAll('.option-btn');
+    all.forEach(b=>b.disabled=true);
+    if(ok){btn.classList.add('correct');hits++;showFeedback('feedback-box',true,"✅ "+q.rationale);}
+    else{btn.classList.add('incorrect');all[q.answer[0]].classList.add('correct');misses++;showFeedback('feedback-box',false,"❌ La respuesta era: «"+q.options[q.answer[0]]+"»");}
+    updateScoreboard();
+    document.getElementById('next-btn').style.display='block';
+}
+function checkMultiple(){
+    answered=true;document.getElementById('check-btn').style.display='none';
+    const q=questions[qIndex];
+    const ok=q.answer.every(v=>selectedMultiple.includes(v))&&selectedMultiple.length===q.answer.length;
+    const all=document.querySelectorAll('.option-btn');
+    all.forEach((b,i)=>{b.disabled=true;b.classList.remove('selected');if(q.answer.includes(i))b.classList.add('correct');else if(selectedMultiple.includes(i))b.classList.add('incorrect');});
+    if(ok){hits++;showFeedback('feedback-box',true,"✅ "+q.rationale);}
+    else{misses++;showFeedback('feedback-box',false,"❌ "+q.rationale);}
+    updateScoreboard();document.getElementById('next-btn').style.display='block';
+}
+function showFeedback(boxId,ok,msg){
+    const box=document.getElementById(boxId);
+    box.className='feedback-box '+(ok?'ok':'bad');box.innerText=msg;box.style.display='block';
+}
+function nextQuestion(){qIndex++;if(qIndex<questions.length)loadQ();else finishQuiz();}
+function finishQuiz(){
+    const total=questions.length;
+    let grade=((hits/total)*10).toFixed(1);
+    if(grade.endsWith('.0'))grade=grade.slice(0,-2);
+    menuResults[quizKey]={hits,misses,grade};
+    showResultScreen(quizTitle,hits,misses,grade);
+}
+
+// ══════════════════════════════════════════
+// WRITING
+// ══════════════════════════════════════════
+function startWriting(){
+    if(!validateName())return;
+    wIndex=0;wHits=0;wMisses=0;wAnswered=false;
+    showScreen('writing-screen');loadWQ();
+}
+function updateWScoreboard(){
+    document.getElementById('w-hits').innerText=wHits;
+    document.getElementById('w-misses').innerText=wMisses;
+}
+function loadWQ(){
+    const q=writingQuestions[wIndex];
+    wAnswered=false;
+    // Image with pop animation
+    const wImg=document.getElementById('w-image');
+    wImg.classList.remove('pop');
+    wImg.innerHTML=renderImg(q.img);
+    void wImg.offsetWidth;
+    wImg.classList.add('pop');
+    document.getElementById('w-sentence').innerHTML=q.sentence.replace(/_____/g,'<span class="write-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+    document.getElementById('w-hint').innerText=q.hint;
+    document.getElementById('w-counter').innerText=`Question ${wIndex+1} / ${writingQuestions.length}`;
+    document.getElementById('w-progress').style.width=`${(wIndex/writingQuestions.length)*100}%`;
+    const inp=document.getElementById('w-input');
+    inp.value='';inp.disabled=false;inp.className='write-input';
+    document.getElementById('w-feedback').style.display='none';
+    document.getElementById('w-check-btn').style.display='block';
+    document.getElementById('w-next-btn').style.display='none';
+    setTimeout(()=>inp.focus(),120);
+}
+function normalize(s){
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+}
+function checkWriting(){
+    if(wAnswered)return;
+    wAnswered=true;
+    const q=writingQuestions[wIndex];
+    const inp=document.getElementById('w-input');
+    const val=normalize(inp.value);
+    const ok=q.answer.some(a=>normalize(a)===val);
+    inp.disabled=true;
+    document.getElementById('w-check-btn').style.display='none';
+    document.getElementById('w-next-btn').style.display='block';
+    if(ok){inp.classList.add('correct-input');wHits++;showFeedback('w-feedback',true,"✅ "+q.rationale);}
+    else{inp.classList.add('incorrect-input');wMisses++;showFeedback('w-feedback',false,`❌ La réponse correcte : «${q.answer[0]}»`);}
+    updateWScoreboard();
+}
+function nextWriteQ(){wIndex++;if(wIndex<writingQuestions.length)loadWQ();else finishWriting();}
+function finishWriting(){
+    const total=writingQuestions.length;
+    let grade=((wHits/total)*10).toFixed(1);
+    if(grade.endsWith('.0'))grade=grade.slice(0,-2);
+    menuResults['ecriture']={hits:wHits,misses:wMisses,grade};
+    showResultScreen("Complète les phrases !",wHits,wMisses,grade);
+}
+
+// ══════════════════════════════════════════
+// SHARED RESULT
+// ══════════════════════════════════════════
+function showResultScreen(title,h,m,grade){
+    document.getElementById('res-name').innerText="Élève : "+studentName;
+    document.getElementById('res-quiz').innerText="Test : "+title;
+    document.getElementById('res-hits').innerText=h;
+    document.getElementById('res-misses').innerText=m;
+    document.getElementById('res-grade').innerText=grade;
+    document.getElementById('classroom-msg-preview').innerText=
+        `He terminado el test de francés.\n📚 Test: ${title}\n✅ Aciertos: ${h}  ❌ Fallos: ${m}\n⭐ Nota: ${grade}/10`;
+    const msgs=[
+        [10,10,"Parfait ! Eres un experto en francés. 🏆"],
+        [7.5,9.9,"Très bien ! Has aprendido muchísimo. 🌟"],
+        [5,7.4,"Bien ! Pero puedes repasarlo un poco más. 👍"],
+        [0,4.9,"Il faut étudier plus. ¡A la próxima te sale mejor! 💪"]
+    ];
+    const g=parseFloat(grade);
+    document.getElementById('res-msg').innerText=msgs.find(([mn,mx])=>g>=mn&&g<=mx)[2];
+    showScreen('result-screen');
+    if(g>=5)launchConfetti();
+}
+</script>
+</body>
+</html>
